@@ -12,6 +12,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
     <!-- Іконки Lucide -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Інтерактивна карта Leaflet (OpenStreetMap) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
     <script>
         tailwind.config = {
@@ -94,6 +97,41 @@
         .toast-anim {
             animation: fadeSlideUp 0.2s ease-out forwards;
         }
+
+        /* Кастомний маркер трекера транспорту на карті */
+        .vehicle-tracker-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 7px;
+            border-radius: 9999px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            color: #ffffff;
+            border: 2px solid #ffffff;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
+            white-space: nowrap;
+            transform: translate(-50%, -50%);
+            transition: transform 0.15s ease;
+        }
+        .vehicle-tracker-badge:hover {
+            transform: translate(-50%, -50%) scale(1.12);
+            z-index: 9999 !important;
+        }
+        .stop-pin-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 9999px;
+            background: #ffffff;
+            border: 3px solid #2563eb;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+        }
+        #zhytomyr-map {
+            height: 560px;
+            width: 100%;
+            z-index: 10;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
@@ -145,6 +183,11 @@
                         class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all whitespace-nowrap bg-blue-600 text-white shadow-xs">
                         <i data-lucide="calendar-check" class="w-4 h-4"></i>
                         <span>Наряд на дату</span>
+                    </button>
+                    <button type="button" id="nav-btn-map" onclick="switchMainSection('map')"
+                        class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all whitespace-nowrap text-slate-300 hover:text-white">
+                        <i data-lucide="map-pinned" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Карта Житомира</span>
                     </button>
                     <button type="button" id="nav-btn-fleet" onclick="switchMainSection('fleet')"
                         class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all whitespace-nowrap text-slate-300 hover:text-white">
@@ -513,6 +556,198 @@
     </main>
 
     <!-- ===================================================================== -->
+    <!-- РОЗДІЛ 1.5: КАРТА ЖИТОМИРА ТА GPS-ТРЕКЕРИ ЗА ГРАФІКАМИ ЗУПИНОК        -->
+    <!-- ===================================================================== -->
+    <section id="section-map" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 no-print">
+
+        <!-- Верхня панель керування часом і симуляцією -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <h2 class="text-base font-bold text-slate-900">Карта Житомира: рух трекерів за графіками</h2>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-mono font-bold text-slate-700">
+                    Наряд за: <span id="map-current-date-label"></span>
+                </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Перемикач режиму часу -->
+                <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                    <button type="button" id="map-mode-live" onclick="setMapTimeMode('live')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-2xs transition-all">
+                        Реальний час
+                    </button>
+                    <button type="button" id="map-mode-sim" onclick="setMapTimeMode('sim')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">
+                        Симуляція зміни
+                    </button>
+                </div>
+
+                <!-- Повзунок та вибір часу симуляції -->
+                <div id="map-sim-controls" class="hidden flex-wrap items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
+                    <button type="button" id="map-sim-play-btn" onclick="toggleMapSimPlay()"
+                        class="p-1 bg-amber-400 hover:bg-amber-500 text-slate-950 rounded-lg font-bold">
+                        <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <input type="text" id="map-sim-time-input" value="08:15" maxlength="5"
+                        onchange="onSimTimeManualChange(this.value)"
+                        class="w-16 px-2 py-1 bg-white border border-amber-300 rounded-lg font-mono font-bold text-xs text-center text-slate-900">
+                    <select id="map-sim-speed" class="px-2 py-1 bg-white border border-amber-300 rounded-lg font-mono text-xs font-semibold">
+                        <option value="1">1x</option>
+                        <option value="10">10x</option>
+                        <option value="30" selected>30x</option>
+                        <option value="60">60x</option>
+                    </select>
+                </div>
+
+                <div class="px-3 py-1.5 bg-slate-900 text-white rounded-xl font-mono text-sm font-bold flex items-center gap-2">
+                    <i data-lucide="clock" class="w-4 h-4 text-emerald-400"></i>
+                    <span id="map-clock-display">08:00:00</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Основна сітка: Карта ліворуч + Конструктор проміжних зупинок і список трекерів праворуч -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Карта Житомира (8 колонок) -->
+            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden flex flex-col">
+                <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-3">
+                        <span class="font-semibold text-slate-700">Активних трекерів на лінії: <strong id="map-active-trackers-count" class="font-mono text-blue-600">0</strong></span>
+                        <span class="text-slate-300">|</span>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-600">
+                            <input type="checkbox" id="map-pick-coord-mode" class="rounded text-blue-600">
+                            <span>Клік по карті = взяти координати зупинки</span>
+                        </label>
+                    </div>
+                    <button type="button" onclick="centerZhytomyrMap()" class="text-blue-600 hover:underline font-semibold">
+                        Центр Житомира
+                    </button>
+                </div>
+
+                <div id="zhytomyr-map"></div>
+
+                <!-- Легенда -->
+                <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-600 inline-block"></span> 1 зміна</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-600 inline-block"></span> 2 зміна</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span> Денний / Інші</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full border-2 border-blue-600 bg-white inline-block"></span> Проміжна зупинка</span>
+                    </div>
+                    <span class="text-[11px] text-slate-400">Esri / OpenStreetMap • м. Житомир</span>
+                </div>
+            </div>
+
+            <!-- Права панель: Графік проміжних зупинок маршруту та активні борти (4 колонки) -->
+            <div class="lg:col-span-4 space-y-5">
+                <!-- Блок 1: Внесення графіків по проміжних зупинках -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="map-pin" class="w-4 h-4 text-blue-600"></i>
+                            <span>Графік проміжних зупинок</span>
+                        </h3>
+                        <button type="button" onclick="seedZhytomyrDemoRoute()"
+                            class="px-2.5 py-1 text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg">
+                            + Приклад (Маршрут 1)
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-12 gap-2 items-end">
+                        <div class="col-span-7">
+                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Маршрут</label>
+                            <input type="text" id="map-route-select" list="route-suggestions" value="1" placeholder="Напр. 1 або 2"
+                                onchange="renderMapRouteStopsList()"
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-bold text-sm text-slate-900">
+                        </div>
+                        <div class="col-span-5">
+                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Швидка точка</label>
+                            <select id="map-zhytomyr-preset-stop" onchange="applyPresetStopToForm(this.value)"
+                                class="w-full px-2 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800">
+                                <option value="">— Обрати —</option>
+                                <option value="Залізничний вокзал|50.2683|28.6908">Залізничний вокзал</option>
+                                <option value="Майдан Перемоги|50.2589|28.6586">Майдан Перемоги</option>
+                                <option value="Соборний майдан|50.2547|28.6587">Соборний майдан</option>
+                                <option value="Житній ринок|50.2583|28.6685">Житній ринок</option>
+                                <option value="Автовокзал (Київська)|50.2662|28.6852">Автовокзал</option>
+                                <option value="Крошня (кінцева)|50.2896|28.6675">Крошня</option>
+                                <option value="Богунія (Панчішна ф-ка)|50.2735|28.6138">Богунія</option>
+                                <option value="Польова (площа)|50.2442|28.7042">Польова</option>
+                                <option value="Корбутівка (Гідропарк)|50.2435|28.6095">Корбутівка</option>
+                                <option value="Мальованка|50.2568|28.6272">Мальованка</option>
+                                <option value="ТТУ / Депо №2|50.2768|28.6475">Тролейбусне депо</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Форма додавання проміжної зупинки -->
+                    <form id="map-add-stop-form" class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
+                        <div class="grid grid-cols-12 gap-2">
+                            <div class="col-span-8">
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Назва проміжної зупинки *</label>
+                                <input type="text" id="map-stop-name" required placeholder="Напр. Майдан Перемоги"
+                                    class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900">
+                            </div>
+                            <div class="col-span-4">
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1" title="Хвилина від моменту виїзду з кінцевої">Хв. від старту *</label>
+                                <input type="number" id="map-stop-offset" required min="0" max="300" value="0"
+                                    class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg font-mono font-bold text-xs text-center text-slate-900">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-12 gap-2 items-end">
+                            <div class="col-span-4">
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Широта (Lat)</label>
+                                <input type="number" step="any" id="map-stop-lat" required placeholder="50.2589"
+                                    class="w-full px-2 py-1 bg-white border border-slate-300 rounded-lg font-mono text-[11px] text-slate-800">
+                            </div>
+                            <div class="col-span-4">
+                                <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Довгота (Lng)</label>
+                                <input type="number" step="any" id="map-stop-lng" required placeholder="28.6586"
+                                    class="w-full px-2 py-1 bg-white border border-slate-300 rounded-lg font-mono text-[11px] text-slate-800">
+                            </div>
+                            <div class="col-span-4">
+                                <button type="submit"
+                                    class="w-full py-1.5 px-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors">
+                                    + Зупинку
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Список зупинок обраного маршруту -->
+                    <div class="border border-slate-200 rounded-xl overflow-hidden max-h-56 overflow-y-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-100 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-600">
+                                    <th class="py-2 px-2.5">Зупинка</th>
+                                    <th class="py-2 px-2 text-center">+Хв</th>
+                                    <th class="py-2 px-2 text-right w-10"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="map-stops-tbody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                        <div id="map-stops-empty" class="p-4 text-center text-xs text-slate-500">
+                            Для цього маршруту ще не внесено зупинок. Оберіть зі списку вище або клікніть по карті Житомира.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Блок 2: Трекер-моніторинг машин на лінії -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-3">
+                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="navigation" class="w-4 h-4 text-emerald-600"></i>
+                        <span>Машини з наряду на маршрутах</span>
+                    </h3>
+                    <div id="map-vehicles-status-list" class="space-y-2 max-h-56 overflow-y-auto text-xs"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
     <!-- РОЗДІЛ 2: ДОВІДНИКИ ТЗ, ВОДІЇВ, МАРШРУТІВ ТА ШАБЛОНІВ                 -->
     <!-- ===================================================================== -->
     <section id="section-fleet" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 no-print">
@@ -555,7 +790,6 @@
             <div class="p-6 space-y-5">
                 <!-- Вкладка ТЗ -->
                 <div id="catalog-tab-vehicles" class="space-y-4">
-                    <!-- Перемикач режиму додавання: по одному / масово списком -->
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
                             <button type="button" id="fleet-mode-single-btn" onclick="switchFleetAddMode('single')"
@@ -580,15 +814,15 @@
                         </div>
                         <div class="sm:col-span-4">
                             <label class="block text-xs font-semibold text-slate-600 mb-1">Назва / Модель ТЗ *</label>
-                            <input type="text" id="fleet-model" required placeholder="Напр. Богдан А092, МАЗ-206" autocomplete="off"
+                            <input type="text" id="fleet-model" required placeholder="Напр. Богдан А092, АКСМ-321" autocomplete="off"
                                 class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-semibold text-slate-600 mb-1">Тип ТЗ</label>
                             <select id="fleet-type"
                                 class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                <option value="Автобус">Автобус</option>
                                 <option value="Тролейбус">Тролейбус</option>
+                                <option value="Автобус">Автобус</option>
                                 <option value="Трамвай">Трамвай</option>
                                 <option value="Маршрутка">Маршрутка</option>
                             </select>
@@ -632,15 +866,15 @@
                             <div class="md:col-span-4 space-y-2.5">
                                 <div>
                                     <label for="fleet-bulk-model" class="block text-xs font-semibold text-slate-700 mb-1">Назва / Модель ТЗ для всіх *</label>
-                                    <input type="text" id="fleet-bulk-model" required placeholder="Напр. Богдан А092" autocomplete="off"
+                                    <input type="text" id="fleet-bulk-model" required placeholder="Напр. АКСМ-321" autocomplete="off"
                                         class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 </div>
                                 <div>
                                     <label for="fleet-bulk-type" class="block text-xs font-semibold text-slate-700 mb-1">Тип ТЗ</label>
                                     <select id="fleet-bulk-type"
                                         class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                        <option value="Автобус">Автобус</option>
                                         <option value="Тролейбус">Тролейбус</option>
+                                        <option value="Автобус">Автобус</option>
                                         <option value="Трамвай">Трамвай</option>
                                         <option value="Маршрутка">Маршрутка</option>
                                     </select>
@@ -738,12 +972,12 @@
                     <form id="route-catalog-form" class="bg-slate-50 p-4 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                         <div class="sm:col-span-3">
                             <label class="block text-xs font-semibold text-slate-600 mb-1">Номер маршруту *</label>
-                            <input type="text" id="cat-route-num" required placeholder="Напр. 5 або 12А" autocomplete="off"
+                            <input type="text" id="cat-route-num" required placeholder="Напр. 1 або 4А" autocomplete="off"
                                 class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div class="sm:col-span-7">
                             <label class="block text-xs font-semibold text-slate-600 mb-1">Напрямок / Опис</label>
-                            <input type="text" id="cat-route-desc" placeholder="Напр. Вокзал — Мікрорайон" autocomplete="off"
+                            <input type="text" id="cat-route-desc" placeholder="Напр. Залізничний вокзал — Крошня" autocomplete="off"
                                 class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div class="sm:col-span-2">
@@ -861,7 +1095,7 @@
                         <label for="req-company-name" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
                             Назва підприємства / Депо / АТП
                         </label>
-                        <input type="text" id="req-company-name" placeholder="Напр. КП «Міськелектротранс» або ФОП Беляш"
+                        <input type="text" id="req-company-name" placeholder="Напр. КП «Житомирське ТТУ»"
                             class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
                     </div>
                     <div>
@@ -890,7 +1124,7 @@
                 </div>
                 <div>
                     <h2 class="text-base font-bold">Резервне копіювання та перенесення бази даних</h2>
-                    <p class="text-xs text-slate-400">Збереження всіх нарядів, довідників ТЗ, водіїв та маршрутів у файл .json</p>
+                    <p class="text-xs text-slate-400">Збереження всіх нарядів, довідників ТЗ, зупинок маршрутів та водіїв у файл .json</p>
                 </div>
             </div>
 
@@ -918,7 +1152,7 @@
                                 <span>Створити резервну копію (.json)</span>
                             </div>
                             <p class="text-xs text-slate-500 leading-relaxed">
-                                Завантажує повну копію бази даних на пристрій. Ви можете переслати цей файл у Telegram/Viber та відкрити на телефоні чи іншому ПК.
+                                Завантажує повну копію бази даних на пристрій (включаючи наряди, ТЗ, маршрути та проміжні зупинки на карті Житомира).
                             </p>
                         </div>
                         <button type="button" onclick="exportDatabaseJSON()"
@@ -951,7 +1185,7 @@
 
     <!-- ФУТЕР -->
     <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center sm:text-left flex flex-col sm:flex-row justify-between items-center text-xs text-slate-400 no-print">
-        <p>Диспетчерська АРМ. Дані автоматично зберігаються у браузері.</p>
+        <p>Диспетчерська АРМ • м. Житомир. Дані автоматично зберігаються у браузері.</p>
         <p class="mt-1 sm:mt-0 font-mono" id="live-clock"></p>
     </footer>
 
@@ -1172,7 +1406,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Модель / Тип ТЗ</label>
-                        <input type="text" id="edit-vehicle" placeholder="Напр. Богдан А092"
+                        <input type="text" id="edit-vehicle" placeholder="Напр. АКСМ-321"
                             class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
                     </div>
                     <div>
@@ -1270,16 +1504,28 @@
         const STORAGE_KEY_DRIVERS = 'dispatcher_drivers_v2';
         const STORAGE_KEY_TEMPLATES = 'dispatcher_templates_v2';
         const STORAGE_KEY_REQUISITES = 'dispatcher_requisites_v2';
+        const STORAGE_KEY_ROUTE_STOPS = 'dispatcher_zhytomyr_stops_v1';
 
         let allDispatches = {}; // { 'YYYY-MM-DD': [ ... ] }
         let fleetCatalog = [];  // [ { id, board, model, type, status } ]
         let routeCatalog = [];  // [ { id, number, desc } ]
         let driverCatalog = []; // [ { id, tabNum, name, board, defaultShift } ]
         let scheduleTemplates = []; // [ { id, route, schedule, shift, timeOut, timeIn } ]
+        let routeStopsMap = {}; // { '1': [ { id, name, offsetMins, lat, lng } ] }
         let requisites = { companyName: '', dispatcherName: '' };
         let currentDate = getTodayISO();
         let currentDispatchView = 'table'; // 'table' | 'timeline'
         let deferredInstallPrompt = null;
+
+        // Змінні для карти Житомира
+        let ztMap = null;
+        let ztPolylineLayer = null;
+        let ztStopsLayer = null;
+        let ztVehiclesLayer = null;
+        let mapTimeMode = 'live'; // 'live' | 'sim'
+        let simSecondsOfDay = 8 * 3600 + 15 * 60; // 08:15:00
+        let simIsPlaying = true;
+        let mapTimerInterval = null;
 
         let autoRouteRules = [
             { id: 'r1', route: '1', schedulesCount: 4, vehiclesCount: 4, shiftMode: '1+2' }
@@ -1318,6 +1564,7 @@
                 routeCatalog = JSON.parse(localStorage.getItem(STORAGE_KEY_ROUTES) || '[]');
                 driverCatalog = JSON.parse(localStorage.getItem(STORAGE_KEY_DRIVERS) || '[]');
                 scheduleTemplates = JSON.parse(localStorage.getItem(STORAGE_KEY_TEMPLATES) || '[]');
+                routeStopsMap = JSON.parse(localStorage.getItem(STORAGE_KEY_ROUTE_STOPS) || '{}');
                 requisites = JSON.parse(localStorage.getItem(STORAGE_KEY_REQUISITES) || '{"companyName":"","dispatcherName":""}');
             } catch (e) {
                 allDispatches = {};
@@ -1325,6 +1572,7 @@
                 routeCatalog = [];
                 driverCatalog = [];
                 scheduleTemplates = [];
+                routeStopsMap = {};
                 requisites = { companyName: '', dispatcherName: '' };
             }
         }
@@ -1339,6 +1587,7 @@
             localStorage.setItem(STORAGE_KEY_ROUTES, JSON.stringify(routeCatalog));
             localStorage.setItem(STORAGE_KEY_DRIVERS, JSON.stringify(driverCatalog));
             localStorage.setItem(STORAGE_KEY_TEMPLATES, JSON.stringify(scheduleTemplates));
+            localStorage.setItem(STORAGE_KEY_ROUTE_STOPS, JSON.stringify(routeStopsMap));
             updateCatalogCounters();
             updateRouteSuggestions();
             updateDriverSuggestions();
@@ -1430,7 +1679,7 @@
             const outM = hhmmToMins(timeOut);
             const inM = hhmmToMins(timeIn);
             let diff = inM - outM;
-            if (diff < 0) diff += 1440; // перехід через північ
+            if (diff < 0) diff += 1440;
             return diff;
         }
 
@@ -1446,20 +1695,29 @@
         // =========================================================================
         function switchMainSection(section) {
             const secDispatch = document.getElementById('section-dispatch');
+            const secMap = document.getElementById('section-map');
             const secFleet = document.getElementById('section-fleet');
             const secSettings = document.getElementById('section-settings');
 
             const btnDispatch = document.getElementById('nav-btn-dispatch');
+            const btnMap = document.getElementById('nav-btn-map');
             const btnFleet = document.getElementById('nav-btn-fleet');
             const btnSettings = document.getElementById('nav-btn-settings');
 
             const activeCls = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all whitespace-nowrap bg-blue-600 text-white shadow-xs';
             const inactiveCls = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all whitespace-nowrap text-slate-300 hover:text-white';
 
-            [secDispatch, secFleet, secSettings].forEach(el => el?.classList.add('hidden'));
-            [btnDispatch, btnFleet, btnSettings].forEach(btn => { if (btn) btn.className = inactiveCls; });
+            [secDispatch, secMap, secFleet, secSettings].forEach(el => el?.classList.add('hidden'));
+            [btnDispatch, btnMap, btnFleet, btnSettings].forEach(btn => { if (btn) btn.className = inactiveCls; });
 
-            if (section === 'fleet') {
+            if (section === 'map') {
+                secMap?.classList.remove('hidden');
+                if (btnMap) btnMap.className = activeCls;
+                document.getElementById('map-current-date-label').textContent = formatDateUA(currentDate);
+                initZhytomyrMapIfNeeded();
+                renderMapRouteStopsList();
+                updateMapTrackers();
+            } else if (section === 'fleet') {
                 secFleet?.classList.remove('hidden');
                 if (btnFleet) btnFleet.className = activeCls;
                 renderFleetTable();
@@ -1494,24 +1752,390 @@
         }
 
         // =========================================================================
+        // КАРТА ЖИТОМИРА, ПРОМІЖНІ ЗУПИНКИ ТА GPS-ТРЕКЕРИ ТРАНСПОРТУ
+        // =========================================================================
+        function initZhytomyrMapIfNeeded() {
+            if (typeof L === 'undefined') {
+                showToast('Не вдалося завантажити бібліотеку карти — перевірте підключення до інтернету', 'error');
+                return;
+            }
+            if (!ztMap) {
+                // Центр м. Житомир (Майдан Перемоги / Соборний майдан)
+                ztMap = L.map('zhytomyr-map').setView([50.2589, 28.6586], 13);
+
+                // Використовуємо тайли Esri WorldStreetMap та OpenTopoMap (працюють без API-ключа та без 403)
+                const esriStreets = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                    maxZoom: 19,
+                    attribution: 'Tiles &copy; Esri &mdash; OpenStreetMap'
+                });
+
+                const openTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 17,
+                    attribution: '&copy; OpenTopoMap (CC-BY-SA)'
+                });
+
+                esriStreets.addTo(ztMap);
+                L.control.layers({
+                    'Вулиці Житомира (Esri)': esriStreets,
+                    'Топографічна (OpenTopoMap)': openTopo
+                }).addTo(ztMap);
+
+                ztPolylineLayer = L.layerGroup().addTo(ztMap);
+                ztStopsLayer = L.layerGroup().addTo(ztMap);
+                ztVehiclesLayer = L.layerGroup().addTo(ztMap);
+
+                // Клік по карті для зчитування координат нової проміжної зупинки
+                ztMap.on('click', (e) => {
+                    const pickMode = document.getElementById('map-pick-coord-mode')?.checked;
+                    if (!pickMode) return;
+                    const lat = e.latlng.lat.toFixed(5);
+                    const lng = e.latlng.lng.toFixed(5);
+                    document.getElementById('map-stop-lat').value = lat;
+                    document.getElementById('map-stop-lng').value = lng;
+                    document.getElementById('map-stop-name')?.focus();
+                    showToast(`Координати взято з карти: ${lat}, ${lng}`, 'info');
+                });
+            }
+            setTimeout(() => ztMap.invalidateSize(), 150);
+        }
+
+        function centerZhytomyrMap() {
+            if (ztMap) ztMap.setView([50.2589, 28.6586], 13);
+        }
+
+        function setMapTimeMode(mode) {
+            mapTimeMode = mode;
+            const liveBtn = document.getElementById('map-mode-live');
+            const simBtn = document.getElementById('map-mode-sim');
+            const simCtrl = document.getElementById('map-sim-controls');
+
+            if (mode === 'sim') {
+                simBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-2xs transition-all';
+                liveBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+                simCtrl.classList.remove('hidden');
+                simCtrl.classList.add('flex');
+            } else {
+                liveBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-2xs transition-all';
+                simBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+                simCtrl.classList.add('hidden');
+                simCtrl.classList.remove('flex');
+            }
+            updateMapTrackers();
+        }
+
+        function toggleMapSimPlay() {
+            simIsPlaying = !simIsPlaying;
+            const btn = document.getElementById('map-sim-play-btn');
+            if (btn) {
+                btn.innerHTML = simIsPlaying
+                    ? '<i data-lucide="pause" class="w-3.5 h-3.5"></i>'
+                    : '<i data-lucide="play" class="w-3.5 h-3.5"></i>';
+                lucide.createIcons();
+            }
+        }
+
+        function onSimTimeManualChange(val) {
+            const formatted = formatTimeInput(val);
+            document.getElementById('map-sim-time-input').value = formatted;
+            if (formatted.includes(':')) {
+                const [h, m] = formatted.split(':').map(Number);
+                simSecondsOfDay = (h * 3600) + (m * 60);
+                updateMapTrackers();
+            }
+        }
+
+        function applyPresetStopToForm(val) {
+            if (!val) return;
+            const [name, lat, lng] = val.split('|');
+            document.getElementById('map-stop-name').value = name;
+            document.getElementById('map-stop-lat').value = lat;
+            document.getElementById('map-stop-lng').value = lng;
+
+            const rt = document.getElementById('map-route-select').value.trim();
+            const existing = routeStopsMap[rt] || [];
+            const nextOffset = existing.length === 0 ? 0 : (existing[existing.length - 1].offsetMins + 6);
+            document.getElementById('map-stop-offset').value = nextOffset;
+        }
+
+        function seedZhytomyrDemoRoute() {
+            const rt = document.getElementById('map-route-select').value.trim() || '1';
+            routeStopsMap[rt] = [
+                { id: 'st_1', name: 'Залізничний вокзал', offsetMins: 0, lat: 50.2683, lng: 28.6908 },
+                { id: 'st_2', name: 'Автовокзал (вул. Київська)', offsetMins: 4, lat: 50.2662, lng: 28.6852 },
+                { id: 'st_3', name: 'Житній ринок', offsetMins: 9, lat: 50.2583, lng: 28.6685 },
+                { id: 'st_4', name: 'Майдан Перемоги', offsetMins: 14, lat: 50.2589, lng: 28.6586 },
+                { id: 'st_5', name: 'Соборний майдан', offsetMins: 17, lat: 50.2547, lng: 28.6587 },
+                { id: 'st_6', name: 'Мальованка', offsetMins: 24, lat: 50.2568, lng: 28.6272 },
+                { id: 'st_7', name: 'Корбутівка (Гідропарк)', offsetMins: 31, lat: 50.2435, lng: 28.6095 }
+            ];
+            saveFleetAndRoutes();
+            renderMapRouteStopsList();
+            updateMapTrackers();
+            showToast(`Завантажено графік проміжних зупинок Житомира для маршруту №${rt}`);
+        }
+
+        function deleteRouteStop(routeKey, stopId) {
+            if (!routeStopsMap[routeKey]) return;
+            routeStopsMap[routeKey] = routeStopsMap[routeKey].filter(s => s.id !== stopId);
+            saveFleetAndRoutes();
+            renderMapRouteStopsList();
+            updateMapTrackers();
+            showToast('Зупинку видалено з графіка');
+        }
+
+        function renderMapRouteStopsList() {
+            const rt = document.getElementById('map-route-select')?.value.trim() || '1';
+            const tbody = document.getElementById('map-stops-tbody');
+            const empty = document.getElementById('map-stops-empty');
+            if (!tbody) return;
+
+            const stops = (routeStopsMap[rt] || []).sort((a, b) => a.offsetMins - b.offsetMins);
+            if (stops.length === 0) {
+                tbody.innerHTML = '';
+                empty?.classList.remove('hidden');
+            } else {
+                empty?.classList.add('hidden');
+                tbody.innerHTML = stops.map(s => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2 px-2.5 font-medium text-slate-800">${escapeHTML(s.name)}</td>
+                        <td class="py-2 px-2 text-center font-mono font-bold text-blue-700">+${s.offsetMins} хв</td>
+                        <td class="py-2 px-2 text-right">
+                            <button type="button" onclick="deleteRouteStop('${escapeHTML(rt)}', '${s.id}')" class="text-slate-400 hover:text-red-600 p-0.5">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            // Перемальовуємо лінії та зупинки всіх налаштованих маршрутів на карті Житомира
+            if (ztMap && ztPolylineLayer && ztStopsLayer) {
+                ztPolylineLayer.clearLayers();
+                ztStopsLayer.clearLayers();
+
+                const palette = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#e11d48'];
+                Object.keys(routeStopsMap).forEach((rKey, rIndex) => {
+                    const rStops = [...(routeStopsMap[rKey] || [])].sort((a, b) => a.offsetMins - b.offsetMins);
+                    if (rStops.length === 0) return;
+
+                    const color = palette[rIndex % palette.length];
+                    const latLngs = rStops.map(s => [s.lat, s.lng]);
+
+                    if (latLngs.length >= 2) {
+                        L.polyline(latLngs, { color, weight: 4, opacity: 0.72 }).addTo(ztPolylineLayer);
+                    }
+
+                    rStops.forEach(s => {
+                        const pinIcon = L.divIcon({
+                            className: '',
+                            html: `<div class="stop-pin-dot" style="border-color:${color}"></div>`,
+                            iconSize: [12, 12],
+                            iconAnchor: [6, 6]
+                        });
+                        L.marker([s.lat, s.lng], { icon: pinIcon })
+                            .bindPopup(`<strong>Маршрут №${escapeHTML(rKey)}</strong><br>Зупинка: ${escapeHTML(s.name)}<br>Час від виїзду: <b>+${s.offsetMins} хв</b>`)
+                            .addTo(ztStopsLayer);
+                    });
+                });
+            }
+
+            lucide.createIcons();
+        }
+
+        // Розрахунок координат трекера машини в заданий момент часу (у секундах від початку доби)
+        function calculateVehiclePositionOnRoute(record, nowSeconds) {
+            const stops = [...(routeStopsMap[record.route] || [])].sort((a, b) => a.offsetMins - b.offsetMins);
+            if (stops.length === 0) return null;
+
+            const outMins = record.timeOut && record.timeOut.includes(':') ? hhmmToMins(record.timeOut) : 360;
+            let inMins = record.timeIn && record.timeIn.includes(':') ? hhmmToMins(record.timeIn) : (outMins + 540);
+            if (inMins <= outMins) inMins += 1440;
+
+            const outSec = outMins * 60;
+            const inSec = inMins * 60;
+            let currentSec = nowSeconds;
+            if (currentSec < outSec && inSec > 1440 * 60) currentSec += 1440 * 60;
+
+            if (currentSec < outSec || currentSec > inSec) {
+                return { status: 'off_line', outTime: minsToHHMM(outMins), inTime: minsToHHMM(inMins) };
+            }
+
+            const elapsedMins = (currentSec - outSec) / 60;
+            if (stops.length === 1) {
+                return {
+                    status: 'active',
+                    lat: stops[0].lat,
+                    lng: stops[0].lng,
+                    currentStop: stops[0].name,
+                    nextStop: stops[0].name,
+                    progressPct: 100
+                };
+            }
+
+            // Піврейс триває maxOffset хвилин; машина рухається туди-назад по маршруту протягом зміни
+            const oneWayMins = Math.max(5, stops[stops.length - 1].offsetMins);
+            const roundTripMins = oneWayMins * 2;
+            const posInCycle = elapsedMins % roundTripMins;
+            const isReturnTrip = posInCycle > oneWayMins;
+            const effectiveMins = isReturnTrip ? (roundTripMins - posInCycle) : posInCycle;
+
+            let segIdx = 0;
+            for (let i = 0; i < stops.length - 1; i++) {
+                if (effectiveMins >= stops[i].offsetMins && effectiveMins <= stops[i + 1].offsetMins) {
+                    segIdx = i;
+                    break;
+                }
+            }
+
+            const sA = stops[segIdx];
+            const sB = stops[segIdx + 1];
+            const span = Math.max(0.1, sB.offsetMins - sA.offsetMins);
+            const ratio = Math.min(1, Math.max(0, (effectiveMins - sA.offsetMins) / span));
+
+            const lat = sA.lat + (sB.lat - sA.lat) * ratio;
+            const lng = sA.lng + (sB.lng - sA.lng) * ratio;
+
+            return {
+                status: 'active',
+                lat,
+                lng,
+                currentStop: isReturnTrip ? sB.name : sA.name,
+                nextStop: isReturnTrip ? sA.name : sB.name,
+                direction: isReturnTrip ? 'Зворотний напрямок' : 'Прямий напрямок'
+            };
+        }
+
+        function updateMapTrackers() {
+            const clockEl = document.getElementById('map-clock-display');
+            let nowSeconds = 0;
+
+            if (mapTimeMode === 'live') {
+                const now = new Date();
+                nowSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+            } else {
+                nowSeconds = Math.floor(simSecondsOfDay) % 86400;
+            }
+
+            const hh = String(Math.floor(nowSeconds / 3600)).padStart(2, '0');
+            const mm = String(Math.floor((nowSeconds % 3600) / 60)).padStart(2, '0');
+            const ss = String(nowSeconds % 60).padStart(2, '0');
+            if (clockEl) clockEl.textContent = `${hh}:${mm}:${ss}`;
+
+            if (mapTimeMode === 'sim') {
+                const simInp = document.getElementById('map-sim-time-input');
+                if (simInp && document.activeElement !== simInp) {
+                    simInp.value = `${hh}:${mm}`;
+                }
+            }
+
+            const records = allDispatches[currentDate] || [];
+            const statusListEl = document.getElementById('map-vehicles-status-list');
+            const countEl = document.getElementById('map-active-trackers-count');
+
+            if (ztVehiclesLayer) ztVehiclesLayer.clearLayers();
+
+            let activeCount = 0;
+            const listItemsHtml = [];
+
+            records.forEach(rec => {
+                const pos = calculateVehiclePositionOnRoute(rec, nowSeconds);
+                if (!pos) {
+                    listItemsHtml.push(`
+                        <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between">
+                            <div>
+                                <span class="font-mono font-bold text-slate-900">Борт ${escapeHTML(rec.board)}</span>
+                                <span class="text-slate-500"> • Маршрут №${escapeHTML(rec.route)}</span>
+                            </div>
+                            <span class="text-[11px] text-amber-600 font-medium">Немає зупинок маршруту</span>
+                        </div>
+                    `);
+                    return;
+                }
+
+                if (pos.status === 'off_line') {
+                    listItemsHtml.push(`
+                        <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between opacity-75">
+                            <div>
+                                <span class="font-mono font-bold text-slate-700">Борт ${escapeHTML(rec.board)}</span>
+                                <span class="text-slate-500"> • М-${escapeHTML(rec.route)} (Гр.${escapeHTML(rec.schedule)})</span>
+                            </div>
+                            <span class="text-[11px] font-mono text-slate-500">В депо (${pos.outTime}-${pos.inTime})</span>
+                        </div>
+                    `);
+                    return;
+                }
+
+                activeCount++;
+                const bgHex = rec.shift === '1 зміна' ? '#0284c7' : (rec.shift === '2 зміна' ? '#d97706' : '#059669');
+
+                if (ztMap && ztVehiclesLayer) {
+                    const trackerIcon = L.divIcon({
+                        className: '',
+                        html: `<div class="vehicle-tracker-badge" style="background:${bgHex}"><span>М-${escapeHTML(rec.route)}</span><span>|</span><span>${escapeHTML(rec.board)}</span></div>`,
+                        iconSize: [0, 0],
+                        iconAnchor: [0, 0]
+                    });
+
+                    L.marker([pos.lat, pos.lng], { icon: trackerIcon })
+                        .bindPopup(`
+                            <div class="text-xs space-y-1">
+                                <div class="font-bold text-sm text-slate-900">Борт №${escapeHTML(rec.board)} ${rec.vehicle ? '(' + escapeHTML(rec.vehicle) + ')' : ''}</div>
+                                <div>Маршрут: <b>№${escapeHTML(rec.route)}</b> • Графік: <b>${escapeHTML(rec.schedule)}</b></div>
+                                <div>Зміна: <b>${escapeHTML(rec.shift)}</b> (${escapeHTML(rec.timeOut || '--:--')} - ${escapeHTML(rec.timeIn || '--:--')})</div>
+                                <div class="text-blue-700 font-semibold pt-1">📍 Поруч: ${escapeHTML(pos.currentStop)}</div>
+                                <div class="text-slate-600">➡ Наступна: ${escapeHTML(pos.nextStop)}</div>
+                                ${rec.note ? `<div class="text-slate-500 border-t pt-1">Водій: ${escapeHTML(rec.note)}</div>` : ''}
+                            </div>
+                        `)
+                        .addTo(ztVehiclesLayer);
+                }
+
+                listItemsHtml.push(`
+                    <div onclick="focusVehicleOnMap(${pos.lat}, ${pos.lng})"
+                        class="p-2.5 rounded-xl border border-blue-200 bg-blue-50/40 hover:bg-blue-50 cursor-pointer transition-colors">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono font-bold text-slate-900">Борт ${escapeHTML(rec.board)} <span class="text-blue-700">• М-${escapeHTML(rec.route)}</span></span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">На лінії</span>
+                        </div>
+                        <div class="text-[11px] text-slate-600 mt-1 truncate">
+                            ➡ Наступна: <strong>${escapeHTML(pos.nextStop)}</strong>
+                        </div>
+                    </div>
+                `);
+            });
+
+            if (countEl) countEl.textContent = activeCount;
+            if (statusListEl) {
+                statusListEl.innerHTML = listItemsHtml.length > 0
+                    ? listItemsHtml.join('')
+                    : '<p class="text-slate-500 text-center py-4">На цю дату немає машин у наряді. Створіть наряд у розділі «Наряд на дату».</p>';
+            }
+        }
+
+        function focusVehicleOnMap(lat, lng) {
+            if (ztMap) ztMap.setView([lat, lng], 15);
+        }
+
+        // =========================================================================
         // РЕЗЕРВНЕ КОПІЮВАННЯ ТА ВІДНОВЛЕННЯ БАЗИ (.JSON)
         // =========================================================================
         function exportDatabaseJSON() {
             const payload = {
-                version: 3,
+                version: 4,
                 exportedAt: new Date().toISOString(),
                 requisites,
                 fleetCatalog,
                 driverCatalog,
                 routeCatalog,
                 scheduleTemplates,
+                routeStopsMap,
                 allDispatches
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `dispatcher_backup_${getTodayISO()}.json`;
+            a.download = `dispatcher_zhytomyr_backup_${getTodayISO()}.json`;
             a.click();
             URL.revokeObjectURL(url);
             showToast('Резервну копію бази (.json) збережено');
@@ -1549,6 +2173,10 @@
                                 scheduleTemplates = parsed.scheduleTemplates;
                                 localStorage.setItem(STORAGE_KEY_TEMPLATES, JSON.stringify(scheduleTemplates));
                             }
+                            if (parsed.routeStopsMap && typeof parsed.routeStopsMap === 'object') {
+                                routeStopsMap = parsed.routeStopsMap;
+                                localStorage.setItem(STORAGE_KEY_ROUTE_STOPS, JSON.stringify(routeStopsMap));
+                            }
                             if (parsed.requisites && typeof parsed.requisites === 'object') {
                                 requisites = parsed.requisites;
                                 localStorage.setItem(STORAGE_KEY_REQUISITES, JSON.stringify(requisites));
@@ -1563,6 +2191,8 @@
                             renderDriverCatalogTable();
                             renderRouteCatalogTable();
                             renderTemplateCatalogTable();
+                            renderMapRouteStopsList();
+                            updateMapTrackers();
                             showToast('Базу даних успішно відновлено з файлу .json');
                         }
                     );
@@ -1656,7 +2286,10 @@
             currentDate = isoDate;
             const dateInput = document.getElementById('dispatch-date');
             if (dateInput) dateInput.value = currentDate;
+            const mapDateLbl = document.getElementById('map-current-date-label');
+            if (mapDateLbl) mapDateLbl.textContent = formatDateUA(currentDate);
             renderTable();
+            updateMapTrackers();
         }
 
         function changeDate(delta) {
@@ -2121,6 +2754,7 @@
             allDispatches[currentDate] = list.filter(r => r.id !== id);
             saveDispatches();
             renderTable();
+            updateMapTrackers();
             showToast('Запис видалено');
         }
 
@@ -2134,6 +2768,7 @@
                     delete allDispatches[currentDate];
                     saveDispatches();
                     renderTable();
+                    updateMapTrackers();
                     showToast('Наряд на день очищено');
                 }
             );
@@ -2458,7 +3093,6 @@
         // =========================================================================
         function openAutoDispatchModal() {
             document.getElementById('auto-target-date').textContent = formatDateUA(currentDate);
-            // Автоматично виключаємо машини зі статусом "В ремонті"
             selectedPoolIds = new Set(
                 fleetCatalog.filter(v => (v.status || 'На ходу') !== 'В ремонті').map(v => v.id)
             );
@@ -2814,6 +3448,7 @@
 
             saveDispatches();
             renderTable();
+            updateMapTrackers();
             closeAutoDispatchModal();
             showToast(`Автоматично сформовано ${generated.length} записів наряду`);
         }
@@ -2899,6 +3534,41 @@
                 });
             }
 
+            // Форма додавання проміжної зупинки на карту Житомира
+            const addStopForm = document.getElementById('map-add-stop-form');
+            if (addStopForm) {
+                addStopForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const rt = document.getElementById('map-route-select').value.trim();
+                    const name = document.getElementById('map-stop-name').value.trim();
+                    const offsetMins = parseInt(document.getElementById('map-stop-offset').value, 10) || 0;
+                    const lat = parseFloat(document.getElementById('map-stop-lat').value);
+                    const lng = parseFloat(document.getElementById('map-stop-lng').value);
+
+                    if (!rt || !name || isNaN(lat) || isNaN(lng)) {
+                        showToast('Вкажіть маршрут, назву та координати зупинки', 'error');
+                        return;
+                    }
+
+                    if (!routeStopsMap[rt]) routeStopsMap[rt] = [];
+                    routeStopsMap[rt].push({
+                        id: 'st_' + Date.now(),
+                        name,
+                        offsetMins,
+                        lat,
+                        lng
+                    });
+                    saveFleetAndRoutes();
+                    renderMapRouteStopsList();
+                    updateMapTrackers();
+
+                    document.getElementById('map-stop-name').value = '';
+                    document.getElementById('map-stop-offset').value = offsetMins + 5;
+                    document.getElementById('map-zhytomyr-preset-stop').value = '';
+                    showToast(`Зупинку «${name}» (+${offsetMins} хв) додано до маршруту №${rt}`);
+                });
+            }
+
             // Форма швидкого додавання запису в наряд
             const addForm = document.getElementById('add-form');
             if (addForm) {
@@ -2932,6 +3602,7 @@
                     allDispatches[currentDate].push(newRecord);
                     saveDispatches();
                     renderTable();
+                    updateMapTrackers();
 
                     document.getElementById('input-board').value = '';
                     document.getElementById('input-schedule').value = '';
@@ -2966,6 +3637,7 @@
                         };
                         saveDispatches();
                         renderTable();
+                        updateMapTrackers();
                         showToast('Зміни збережено');
                     }
                     closeEditModal();
@@ -3152,6 +3824,7 @@
 
                     saveDispatches();
                     renderTable();
+                    updateMapTrackers();
                     closeSwapModal();
                     showToast(`Виконано заміну: Борт ${oldBoard} → ${newBoard}`);
                 });
@@ -3171,14 +3844,22 @@
                 closeConfirmModal();
             });
 
-            function updateClock() {
+            function updateClockAndSim() {
                 const el = document.getElementById('live-clock');
                 if (el) {
                     el.textContent = new Date().toLocaleTimeString('uk-UA');
                 }
+                const mapSectionVisible = !document.getElementById('section-map')?.classList.contains('hidden');
+                if (mapSectionVisible) {
+                    if (mapTimeMode === 'sim' && simIsPlaying) {
+                        const speed = parseInt(document.getElementById('map-sim-speed')?.value || '30', 10);
+                        simSecondsOfDay = (simSecondsOfDay + speed) % 86400;
+                    }
+                    updateMapTrackers();
+                }
             }
-            updateClock();
-            setInterval(updateClock, 1000);
+            updateClockAndSim();
+            mapTimerInterval = setInterval(updateClockAndSim, 1000);
 
             renderTable();
             lucide.createIcons();
