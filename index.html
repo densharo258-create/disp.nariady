@@ -610,12 +610,24 @@
                         <span class="font-semibold text-slate-700">Активних трекерів на лінії: <strong id="map-active-trackers-count" class="font-mono text-blue-600">0</strong></span>
                         <span class="text-slate-300">|</span>
                         <div class="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1">
-                            <span class="text-[11px] font-semibold text-slate-500">Клік по карті:</span>
-                            <select id="map-click-action" class="text-xs font-bold text-blue-700 bg-transparent focus:outline-none cursor-pointer">
-                                <option value="none">Вимкнено (перегляд)</option>
-                                <option value="stop">Взяти координати зупинки</option>
-                                <option value="waypoint">+ Опорна точка повороту (траса)</option>
+                            <span class="text-[11px] font-semibold text-slate-500">Інструмент:</span>
+                            <select id="map-click-action" onchange="onMapToolChange(this.value)" class="text-xs font-bold text-blue-700 bg-transparent focus:outline-none cursor-pointer">
+                                <option value="none">🖐 Перегляд карти</option>
+                                <option value="draw_line">✏️ Лінія (малювати дорогу)</option>
+                                <option value="stop">📍 Взяти координати зупинки</option>
+                                <option value="waypoint">◆ Опорна точка повороту</option>
                             </select>
+                        </div>
+                        <div id="map-draw-controls" class="hidden inline-flex items-center gap-1.5 bg-amber-50 border border-amber-300 rounded-lg px-2 py-1">
+                            <span class="text-[11px] font-bold text-amber-800">Точок лінії: <span id="map-custom-line-count" class="font-mono">0</span></span>
+                            <button type="button" onclick="undoLastCustomLinePoint()" title="Скасувати останню точку лінії"
+                                class="px-1.5 py-0.5 bg-white hover:bg-slate-100 border border-amber-300 rounded text-[11px] font-semibold text-slate-700">
+                                ↩ Крок назад
+                            </button>
+                            <button type="button" onclick="clearCustomLineForCurrentRoute()" title="Очистити намальовану лінію для цього напрямку"
+                                class="px-1.5 py-0.5 bg-red-50 hover:bg-red-100 border border-red-200 rounded text-[11px] font-semibold text-red-700">
+                                ✕ Очистити лінію
+                            </button>
                         </div>
                     </div>
                     <button type="button" onclick="centerZhytomyrMap()" class="text-blue-600 hover:underline font-semibold">
@@ -631,11 +643,11 @@
                         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-600 inline-block"></span> 1 зміна</span>
                         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-600 inline-block"></span> 2 зміна</span>
                         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span> Денний / Інші</span>
-                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full border-2 border-blue-600 bg-white inline-block"></span> Зупинка (тягніть мишкою)</span>
-                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rotate-45 bg-amber-500 border border-white inline-block"></span> Точка повороту</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full border-2 border-blue-600 bg-white inline-block"></span> Зупинка</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-4 h-1 bg-rose-600 inline-block rounded"></span> Намальована лінія дороги</span>
                         <span id="map-routing-status" class="text-[11px] font-medium text-blue-600"></span>
                     </div>
-                    <span class="text-[11px] text-slate-400">Drag &amp; Drop точок • Прямий/Зворотний рейс</span>
+                    <span class="text-[11px] text-slate-400">Інструмент «Лінія»: клікайте вздовж вулиці або ведіть затиснутою мишкою</span>
                 </div>
             </div>
 
@@ -1540,33 +1552,50 @@
         const STORAGE_KEY_REQUISITES = 'dispatcher_requisites_v2';
         const STORAGE_KEY_ROUTE_STOPS = 'dispatcher_zhytomyr_stops_v1';
 
-        let allDispatches = {}; // { 'YYYY-MM-DD': [ ... ] }
-        let fleetCatalog = [];  // [ { id, board, model, type, status } ]
-        let routeCatalog = [];  // [ { id, number, desc } ]
-        let driverCatalog = []; // [ { id, tabNum, name, board, defaultShift } ]
-        let scheduleTemplates = []; // [ { id, route, schedule, shift, timeOut, timeIn } ]
-        let routeStopsMap = {}; // { '1': { forward: [...], backward: [...] } }
+        let allDispatches = {};
+        let fleetCatalog = [];
+        let routeCatalog = [];
+        let driverCatalog = [];
+        let scheduleTemplates = [];
+        let routeStopsMap = {};
         let requisites = { companyName: '', dispatcherName: '' };
         let currentDate = getTodayISO();
-        let currentDispatchView = 'table'; // 'table' | 'timeline'
+        let currentDispatchView = 'table';
         let deferredInstallPrompt = null;
 
-        // Змінні для карти Житомира
+        let autoRouteRules = [
+            { id: 'rule_init_1', route: '1', schedulesCount: 2, vehiclesCount: 2, shiftMode: '1+2' }
+        ];
+        let selectedPoolIds = new Set();
+
         let ztMap = null;
         let ztPolylineLayer = null;
         let ztStopsLayer = null;
         let ztVehiclesLayer = null;
-        let routeRoadGeometryCache = {}; // { '1|forward': { sig, segments: [...] } }
-        let currentMapDirection = 'forward'; // 'forward' | 'backward'
-        let mapTimeMode = 'live'; // 'live' | 'sim'
+        let routeRoadGeometryCache = {};
+        let isDrawingFreehand = false;
+        let lastFreehandLatLng = null;
+        let currentMapDirection = 'forward';
+        let mapTimeMode = 'live';
         let simSecondsOfDay = 8 * 3600 + 15 * 60;
         let simIsPlaying = true;
         let mapTimerInterval = null;
 
-        let autoRouteRules = [
-            { id: 'r1', route: '1', schedulesCount: 4, vehiclesCount: 4, shiftMode: '1+2' }
-        ];
-        let selectedPoolIds = new Set();
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+        });
+
+        function handleInstallApp() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                deferredInstallPrompt.userChoice.finally(() => {
+                    deferredInstallPrompt = null;
+                });
+            } else {
+                showToast('Щоб встановити: меню браузера (⋮) → «Встановити додаток» або «Додати на головний екран»', 'info');
+            }
+        }
 
         function getTodayISO() {
             const now = new Date();
@@ -1581,68 +1610,67 @@
         }
 
         function escapeHTML(str) {
-            if (str === null || str === undefined) return '';
+            if (!str) return '';
             return String(str)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
+                .replace(/"/g, '&quot;');
+        }
+
+        function calcDurationMinutes(timeOut, timeIn) {
+            if (!timeOut || !timeIn || !timeOut.includes(':') || !timeIn.includes(':')) return 0;
+            const outM = hhmmToMins(timeOut);
+            let inM = hhmmToMins(timeIn);
+            if (inM < outM) inM += 1440;
+            return Math.max(0, inM - outM);
+        }
+
+        function formatDurationLabel(mins) {
+            if (!mins || mins <= 0) return '';
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            return `${h}г ${String(m).padStart(2, '0')}хв`;
+        }
+
+        function getAssignedDriverForBoard(board, shift = '') {
+            if (!board) return null;
+            const cleanBoard = board.trim().toLowerCase();
+            const exactShiftMatch = driverCatalog.find(d =>
+                (d.board || '').trim().toLowerCase() === cleanBoard &&
+                d.defaultShift && shift && d.defaultShift === shift
+            );
+            if (exactShiftMatch) return exactShiftMatch;
+            return driverCatalog.find(d => (d.board || '').trim().toLowerCase() === cleanBoard) || null;
         }
 
         function loadData() {
             try {
-                allDispatches = JSON.parse(localStorage.getItem(STORAGE_KEY_DISPATCH) || '{}');
-                fleetCatalog = JSON.parse(localStorage.getItem(STORAGE_KEY_FLEET) || '[]').map(v => ({
-                    status: 'На ходу',
-                    ...v
-                }));
-                routeCatalog = JSON.parse(localStorage.getItem(STORAGE_KEY_ROUTES) || '[]');
-                driverCatalog = JSON.parse(localStorage.getItem(STORAGE_KEY_DRIVERS) || '[]');
-                scheduleTemplates = JSON.parse(localStorage.getItem(STORAGE_KEY_TEMPLATES) || '[]');
-                const rawMap = JSON.parse(localStorage.getItem(STORAGE_KEY_ROUTE_STOPS) || '{}');
-                routeStopsMap = normalizeRouteStopsMap(rawMap);
-                requisites = JSON.parse(localStorage.getItem(STORAGE_KEY_REQUISITES) || '{"companyName":"","dispatcherName":""}');
-            } catch (e) {
-                allDispatches = {};
-                fleetCatalog = [];
-                routeCatalog = [];
-                driverCatalog = [];
-                scheduleTemplates = [];
-                routeStopsMap = {};
-                requisites = { companyName: '', dispatcherName: '' };
-            }
-        }
+                const rawDispatch = localStorage.getItem(STORAGE_KEY_DISPATCH);
+                if (rawDispatch) allDispatches = JSON.parse(rawDispatch) || {};
 
-        function normalizeRouteStopsMap(rawObj) {
-            const normalized = {};
-            if (!rawObj || typeof rawObj !== 'object') return normalized;
-            Object.keys(rawObj).forEach(rt => {
-                const entry = rawObj[rt];
-                if (Array.isArray(entry)) {
-                    normalized[rt] = {
-                        forward: entry.map(pt => ({ kind: 'stop', ...pt })),
-                        backward: []
-                    };
-                } else if (entry && typeof entry === 'object') {
-                    normalized[rt] = {
-                        forward: Array.isArray(entry.forward) ? entry.forward.map(pt => ({ kind: 'stop', ...pt })) : [],
-                        backward: Array.isArray(entry.backward) ? entry.backward.map(pt => ({ kind: 'stop', ...pt })) : []
-                    };
+                const rawFleet = localStorage.getItem(STORAGE_KEY_FLEET);
+                if (rawFleet) {
+                    fleetCatalog = (JSON.parse(rawFleet) || []).map(v => ({ status: 'На ходу', ...v }));
                 }
-            });
-            return normalized;
-        }
 
-        function ensureRouteDirectionArray(routeKey, dir = 'forward') {
-            if (!routeStopsMap[routeKey] || Array.isArray(routeStopsMap[routeKey])) {
-                const oldArr = Array.isArray(routeStopsMap[routeKey]) ? routeStopsMap[routeKey] : [];
-                routeStopsMap[routeKey] = { forward: oldArr, backward: [] };
+                const rawRoutes = localStorage.getItem(STORAGE_KEY_ROUTES);
+                if (rawRoutes) routeCatalog = JSON.parse(rawRoutes) || [];
+
+                const rawDrivers = localStorage.getItem(STORAGE_KEY_DRIVERS);
+                if (rawDrivers) driverCatalog = JSON.parse(rawDrivers) || [];
+
+                const rawTemplates = localStorage.getItem(STORAGE_KEY_TEMPLATES);
+                if (rawTemplates) scheduleTemplates = JSON.parse(rawTemplates) || [];
+
+                const rawRequisites = localStorage.getItem(STORAGE_KEY_REQUISITES);
+                if (rawRequisites) requisites = JSON.parse(rawRequisites) || { companyName: '', dispatcherName: '' };
+
+                const rawRouteStops = localStorage.getItem(STORAGE_KEY_ROUTE_STOPS);
+                if (rawRouteStops) routeStopsMap = normalizeRouteStopsMap(JSON.parse(rawRouteStops) || {});
+            } catch (e) {
+                console.error('Помилка читання localStorage:', e);
             }
-            if (!Array.isArray(routeStopsMap[routeKey][dir])) {
-                routeStopsMap[routeKey][dir] = [];
-            }
-            return routeStopsMap[routeKey][dir];
         }
 
         function saveDispatches() {
@@ -1669,198 +1697,233 @@
 
         function applyRequisitesToUI() {
             const sub = document.getElementById('header-company-subtitle');
-            const printComp = document.getElementById('print-company-name');
-            const printDisp = document.getElementById('print-dispatcher-name');
-            const inpComp = document.getElementById('req-company-name');
-            const inpDisp = document.getElementById('req-dispatcher-name');
-
             if (sub) {
                 sub.textContent = requisites.companyName
                     ? requisites.companyName
                     : 'Наряд на випуск транспорту';
             }
-            if (printComp) {
-                printComp.textContent = requisites.companyName || 'Диспетчерська служба руху';
-            }
-            if (printDisp) {
-                printDisp.textContent = requisites.dispatcherName || '________________';
-            }
-            if (inpComp && document.activeElement !== inpComp) {
-                inpComp.value = requisites.companyName || '';
-            }
-            if (inpDisp && document.activeElement !== inpDisp) {
-                inpDisp.value = requisites.dispatcherName || '';
-            }
-        }
 
-        function updateCatalogCounters() {
-            const nc = document.getElementById('nav-fleet-count');
-            const vc = document.getElementById('tab-vehicles-count');
-            const dc = document.getElementById('tab-drivers-count');
-            const rc = document.getElementById('tab-routes-count');
-            const tc = document.getElementById('tab-templates-count');
-            if (nc) nc.textContent = fleetCatalog.length;
-            if (vc) vc.textContent = fleetCatalog.length;
-            if (dc) dc.textContent = driverCatalog.length;
-            if (rc) rc.textContent = routeCatalog.length;
-            if (tc) tc.textContent = scheduleTemplates.length;
+            const companyInp = document.getElementById('req-company-name');
+            const dispInp = document.getElementById('req-dispatcher-name');
+            if (companyInp) companyInp.value = requisites.companyName || '';
+            if (dispInp) dispInp.value = requisites.dispatcherName || '';
+
+            const printComp = document.getElementById('print-company-name');
+            const printDisp = document.getElementById('print-dispatcher-name');
+            if (printComp) printComp.textContent = requisites.companyName || 'Диспетчерська служба руху';
+            if (printDisp) printDisp.textContent = requisites.dispatcherName || 'черговий диспетчер';
         }
 
         function updateDbStats() {
-            const daysCount = Object.keys(allDispatches).filter(k => (allDispatches[k] || []).length > 0).length;
-            const mapSchemesCount = Object.keys(routeStopsMap).filter(k => {
-                const obj = routeStopsMap[k];
-                return obj && ((obj.forward && obj.forward.length > 0) || (obj.backward && obj.backward.length > 0));
-            }).length;
-            const dEl = document.getElementById('db-stat-days');
-            const vEl = document.getElementById('db-stat-vehicles');
-            const rEl = document.getElementById('db-stat-routes');
-            const mEl = document.getElementById('db-stat-map-routes');
-            if (dEl) dEl.textContent = daysCount;
-            if (vEl) vEl.textContent = fleetCatalog.length;
-            if (rEl) rEl.textContent = routeCatalog.length;
-            if (mEl) mEl.textContent = mapSchemesCount;
+            const daysCount = Object.keys(allDispatches).filter(d => (allDispatches[d] || []).length > 0).length;
+            const daysEl = document.getElementById('db-stat-days');
+            const vehEl = document.getElementById('db-stat-vehicles');
+            const rtEl = document.getElementById('db-stat-routes');
+            const mapRtEl = document.getElementById('db-stat-map-routes');
+            if (daysEl) daysEl.textContent = daysCount;
+            if (vehEl) vehEl.textContent = fleetCatalog.length;
+            if (rtEl) rtEl.textContent = routeCatalog.length;
+            if (mapRtEl) mapRtEl.textContent = Object.keys(routeStopsMap).length;
+        }
+
+        function updateCatalogCounters() {
+            const navCount = document.getElementById('nav-fleet-count');
+            const vCount = document.getElementById('tab-vehicles-count');
+            const dCount = document.getElementById('tab-drivers-count');
+            const rCount = document.getElementById('tab-routes-count');
+            const tCount = document.getElementById('tab-templates-count');
+            if (navCount) navCount.textContent = fleetCatalog.length;
+            if (vCount) vCount.textContent = fleetCatalog.length;
+            if (dCount) dCount.textContent = driverCatalog.length;
+            if (rCount) rCount.textContent = routeCatalog.length;
+            if (tCount) tCount.textContent = scheduleTemplates.length;
         }
 
         function updateRouteSuggestions() {
             const dl = document.getElementById('route-suggestions');
             if (!dl) return;
-            dl.innerHTML = routeCatalog.map(r => `<option value="${escapeHTML(r.number)}">${escapeHTML(r.desc || '')}</option>`).join('');
+            const allRouteNums = new Set(routeCatalog.map(r => r.number));
+            Object.values(allDispatches).forEach(list => {
+                (list || []).forEach(rec => {
+                    if (rec.route) allRouteNums.add(rec.route);
+                });
+            });
+            dl.innerHTML = [...allRouteNums]
+                .sort((a, b) => a.localeCompare(b, 'uk', { numeric: true }))
+                .map(num => `<option value="${escapeHTML(num)}">`)
+                .join('');
         }
 
         function updateDriverSuggestions() {
             const dl = document.getElementById('driver-suggestions');
             if (!dl) return;
-            dl.innerHTML = driverCatalog.map(d =>
-                `<option value="${escapeHTML(d.name)}">${d.tabNum ? 'Таб. №' + escapeHTML(d.tabNum) + ' ' : ''}${d.board ? '(Борт ' + escapeHTML(d.board) + ')' : ''}</option>`
-            ).join('');
-        }
-
-        function getAssignedDriverForBoard(board, shift = '') {
-            if (!board) return null;
-            const bLow = board.trim().toLowerCase();
-            const matches = driverCatalog.filter(d => (d.board || '').trim().toLowerCase() === bLow);
-            if (matches.length === 0) return null;
-            if (shift) {
-                const exactShift = matches.find(d => d.defaultShift === shift);
-                if (exactShift) return exactShift;
-            }
-            return matches[0];
-        }
-
-        function calcDurationMinutes(timeOut, timeIn) {
-            if (!timeOut || !timeIn || !timeOut.includes(':') || !timeIn.includes(':')) return 0;
-            const outM = hhmmToMins(timeOut);
-            const inM = hhmmToMins(timeIn);
-            let diff = inM - outM;
-            if (diff < 0) diff += 1440;
-            return diff;
-        }
-
-        function formatDurationLabel(mins) {
-            if (!mins || mins <= 0) return '';
-            const h = Math.floor(mins / 60);
-            const m = mins % 60;
-            return `${h}г ${String(m).padStart(2, '0')}хв`;
+            dl.innerHTML = driverCatalog
+                .map(d => `<option value="${escapeHTML(d.tabNum ? d.name + ' (таб. ' + d.tabNum + ')' : d.name)}">`)
+                .join('');
         }
 
         // =========================================================================
-        // НАВІГАЦІЯ МІЖ ОСНОВНИМИ РОЗДІЛАМИ ТА ВСТАНОВЛЕННЯ ДОДАТКУ
+        // ПЕРЕМИКАННЯ ОСНОВНИХ РОЗДІЛІВ
         // =========================================================================
         function switchMainSection(section) {
-            const secDispatch = document.getElementById('section-dispatch');
-            const secMap = document.getElementById('section-map');
-            const secFleet = document.getElementById('section-fleet');
-            const secSettings = document.getElementById('section-settings');
-
-            const btnDispatch = document.getElementById('nav-btn-dispatch');
-            const btnMap = document.getElementById('nav-btn-map');
-            const btnFleet = document.getElementById('nav-btn-fleet');
-            const btnSettings = document.getElementById('nav-btn-settings');
-
-            const activeCls = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all whitespace-nowrap bg-blue-600 text-white shadow-xs';
-            const inactiveCls = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all whitespace-nowrap text-slate-300 hover:text-white';
-
-            [secDispatch, secMap, secFleet, secSettings].forEach(el => el?.classList.add('hidden'));
-            [btnDispatch, btnMap, btnFleet, btnSettings].forEach(btn => { if (btn) btn.className = inactiveCls; });
+            const sections = ['dispatch', 'map', 'fleet', 'settings'];
+            sections.forEach(s => {
+                const el = document.getElementById(`section-${s}`);
+                const btn = document.getElementById(`nav-btn-${s}`);
+                if (!el || !btn) return;
+                if (s === section) {
+                    el.classList.remove('hidden');
+                    btn.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all whitespace-nowrap bg-blue-600 text-white shadow-xs';
+                } else {
+                    el.classList.add('hidden');
+                    btn.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all whitespace-nowrap text-slate-300 hover:text-white';
+                }
+            });
 
             if (section === 'map') {
-                secMap?.classList.remove('hidden');
-                if (btnMap) btnMap.className = activeCls;
-                document.getElementById('map-current-date-label').textContent = formatDateUA(currentDate);
-                initZhytomyrMapIfNeeded();
+                const mapDateLbl = document.getElementById('map-current-date-label');
+                if (mapDateLbl) mapDateLbl.textContent = formatDateUA(currentDate);
+                initZhytomyrMap();
                 renderMapRouteStopsList();
                 updateMapTrackers();
             } else if (section === 'fleet') {
-                secFleet?.classList.remove('hidden');
-                if (btnFleet) btnFleet.className = activeCls;
                 renderFleetTable();
                 renderDriverCatalogTable();
                 renderRouteCatalogTable();
                 renderTemplateCatalogTable();
             } else if (section === 'settings') {
-                secSettings?.classList.remove('hidden');
-                if (btnSettings) btnSettings.className = activeCls;
                 applyRequisitesToUI();
                 updateDbStats();
-            } else {
-                secDispatch?.classList.remove('hidden');
-                if (btnDispatch) btnDispatch.className = activeCls;
-                renderTable();
             }
             lucide.createIcons();
         }
 
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredInstallPrompt = e;
-        });
-
-        function handleInstallApp() {
-            if (deferredInstallPrompt) {
-                deferredInstallPrompt.prompt();
-                deferredInstallPrompt = null;
-            } else {
-                showToast('Відкрийте меню браузера (⋮) → «Додати на головний екран» або «Встановити додаток»', 'info');
-            }
+        // =========================================================================
+        // МОДУЛЬ КАРТИ ЖИТОМИРА ТА GPS-ТРЕКЕРІВ ЗА ГРАФІКАМИ ЗУПИНОК
+        // =========================================================================
+        function normalizeRouteStopsMap(rawObj) {
+            const normalized = {};
+            if (!rawObj || typeof rawObj !== 'object') return normalized;
+            Object.keys(rawObj).forEach(rt => {
+                const entry = rawObj[rt];
+                if (Array.isArray(entry)) {
+                    normalized[rt] = {
+                        forward: entry.map(pt => ({ kind: 'stop', ...pt })),
+                        backward: [],
+                        customLineForward: [],
+                        customLineBackward: []
+                    };
+                } else if (entry && typeof entry === 'object') {
+                    normalized[rt] = {
+                        forward: Array.isArray(entry.forward) ? entry.forward.map(pt => ({ kind: 'stop', ...pt })) : [],
+                        backward: Array.isArray(entry.backward) ? entry.backward.map(pt => ({ kind: 'stop', ...pt })) : [],
+                        customLineForward: Array.isArray(entry.customLineForward) ? entry.customLineForward : [],
+                        customLineBackward: Array.isArray(entry.customLineBackward) ? entry.customLineBackward : []
+                    };
+                }
+            });
+            return normalized;
         }
 
-        // =========================================================================
-        // КАРТА ЖИТОМИРА, ПРОМІЖНІ ЗУПИНКИ ТА GPS-ТРЕКЕРИ ТРАНСПОРТУ
-        // =========================================================================
-        function initZhytomyrMapIfNeeded() {
-            if (typeof L === 'undefined') {
-                showToast('Не вдалося завантажити бібліотеку карти — перевірте підключення до інтернету', 'error');
-                return;
+        function ensureRouteDirectionArray(routeKey, dir = 'forward') {
+            if (!routeStopsMap[routeKey] || Array.isArray(routeStopsMap[routeKey])) {
+                const oldArr = Array.isArray(routeStopsMap[routeKey]) ? routeStopsMap[routeKey] : [];
+                routeStopsMap[routeKey] = { forward: oldArr, backward: [], customLineForward: [], customLineBackward: [] };
             }
+            if (!Array.isArray(routeStopsMap[routeKey][dir])) {
+                routeStopsMap[routeKey][dir] = [];
+            }
+            if (!Array.isArray(routeStopsMap[routeKey].customLineForward)) {
+                routeStopsMap[routeKey].customLineForward = [];
+            }
+            if (!Array.isArray(routeStopsMap[routeKey].customLineBackward)) {
+                routeStopsMap[routeKey].customLineBackward = [];
+            }
+            return routeStopsMap[routeKey][dir];
+        }
+
+        function getCustomLineArray(routeKey, dir = 'forward') {
+            ensureRouteDirectionArray(routeKey, dir);
+            const prop = dir === 'backward' ? 'customLineBackward' : 'customLineForward';
+            return routeStopsMap[routeKey][prop];
+        }
+
+        function setCustomLineArray(routeKey, dir, arr) {
+            ensureRouteDirectionArray(routeKey, dir);
+            const prop = dir === 'backward' ? 'customLineBackward' : 'customLineForward';
+            routeStopsMap[routeKey][prop] = arr;
+        }
+
+        function initZhytomyrMap() {
             if (!ztMap) {
-                ztMap = L.map('zhytomyr-map').setView([50.2589, 28.6586], 14);
+                const mapEl = document.getElementById('zhytomyr-map');
+                if (!mapEl) return;
 
-                const googleStreetsUA = L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&hl=uk&x={x}&y={y}&z={z}', {
-                    subdomains: ['0', '1', '2', '3'],
+                ztMap = L.map('zhytomyr-map').setView([50.2547, 28.6587], 13);
+
+                const googleStreets = L.tileLayer('https://mt1.google.com/vt/lyrs=m&hl=uk&x={x}&y={y}&z={z}', {
                     maxZoom: 20,
-                    attribution: '&copy; Google Maps'
+                    attribution: '&copy; Google Карти • м. Житомир'
                 });
 
-                const googleHybridUA = L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&hl=uk&x={x}&y={y}&z={z}', {
-                    subdomains: ['0', '1', '2', '3'],
+                const googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&hl=uk&x={x}&y={y}&z={z}', {
                     maxZoom: 20,
-                    attribution: '&copy; Google Maps Hybrid'
+                    attribution: '&copy; Google Супутник • м. Житомир'
                 });
 
-                googleStreetsUA.addTo(ztMap);
+                googleStreets.addTo(ztMap);
                 L.control.layers({
-                    'Google Карта (Українська)': googleStreetsUA,
-                    'Google Супутник + вулиці': googleHybridUA
+                    'Google Карта (Українська)': googleStreets,
+                    'Google Супутник + вулиці': googleHybrid
                 }).addTo(ztMap);
 
                 ztPolylineLayer = L.layerGroup().addTo(ztMap);
                 ztStopsLayer = L.layerGroup().addTo(ztMap);
                 ztVehiclesLayer = L.layerGroup().addTo(ztMap);
 
+                function appendCustomLinePoint(latlng) {
+                    const rt = document.getElementById('map-route-select')?.value.trim() || '1';
+                    const lineArr = getCustomLineArray(rt, currentMapDirection);
+                    const lat = parseFloat(latlng.lat.toFixed(6));
+                    const lng = parseFloat(latlng.lng.toFixed(6));
+                    if (lineArr.length > 0) {
+                        const prev = lineArr[lineArr.length - 1];
+                        if (Math.abs(prev[0] - lat) < 0.00001 && Math.abs(prev[1] - lng) < 0.00001) return;
+                    }
+                    lineArr.push([lat, lng]);
+                    delete routeRoadGeometryCache[`${rt}|${currentMapDirection}`];
+                    saveFleetAndRoutes();
+                    updateCustomLineCounterUI();
+                    renderMapRouteStopsList();
+                }
+
+                ztMap.on('mousedown', (e) => {
+                    const action = document.getElementById('map-click-action')?.value || 'none';
+                    if (action === 'draw_line') {
+                        isDrawingFreehand = true;
+                        lastFreehandLatLng = e.latlng;
+                        appendCustomLinePoint(e.latlng);
+                    }
+                });
+
+                ztMap.on('mousemove', (e) => {
+                    if (!isDrawingFreehand) return;
+                    const action = document.getElementById('map-click-action')?.value || 'none';
+                    if (action !== 'draw_line') return;
+                    if (!lastFreehandLatLng || e.latlng.distanceTo(lastFreehandLatLng) >= 18) {
+                        lastFreehandLatLng = e.latlng;
+                        appendCustomLinePoint(e.latlng);
+                    }
+                });
+
+                window.addEventListener('mouseup', () => {
+                    isDrawingFreehand = false;
+                    lastFreehandLatLng = null;
+                });
+
                 ztMap.on('click', (e) => {
                     const action = document.getElementById('map-click-action')?.value || 'none';
-                    if (action === 'none') return;
+                    if (action === 'none' || action === 'draw_line') return;
 
                     const lat = parseFloat(e.latlng.lat.toFixed(5));
                     const lng = parseFloat(e.latlng.lng.toFixed(5));
@@ -1891,29 +1954,30 @@
                     }
                 });
             }
+            onMapToolChange(document.getElementById('map-click-action')?.value || 'none');
             setTimeout(() => ztMap.invalidateSize(), 150);
         }
 
         function centerZhytomyrMap() {
-            if (ztMap) ztMap.setView([50.2589, 28.6586], 13);
+            if (ztMap) ztMap.setView([50.2547, 28.6587], 13);
         }
 
         function setMapTimeMode(mode) {
             mapTimeMode = mode;
             const liveBtn = document.getElementById('map-mode-live');
             const simBtn = document.getElementById('map-mode-sim');
-            const simCtrl = document.getElementById('map-sim-controls');
+            const simControls = document.getElementById('map-sim-controls');
 
             if (mode === 'sim') {
-                simBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-2xs transition-all';
+                simBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-amber-700 shadow-2xs transition-all';
                 liveBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
-                simCtrl.classList.remove('hidden');
-                simCtrl.classList.add('flex');
+                simControls?.classList.remove('hidden');
+                simControls?.classList.add('flex');
             } else {
                 liveBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-2xs transition-all';
                 simBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
-                simCtrl.classList.add('hidden');
-                simCtrl.classList.remove('flex');
+                simControls?.classList.add('hidden');
+                simControls?.classList.remove('flex');
             }
             updateMapTrackers();
         }
@@ -1931,10 +1995,8 @@
 
         function onSimTimeManualChange(val) {
             const formatted = formatTimeInput(val);
-            document.getElementById('map-sim-time-input').value = formatted;
-            if (formatted.includes(':')) {
-                const [h, m] = formatted.split(':').map(Number);
-                simSecondsOfDay = (h * 3600) + (m * 60);
+            if (formatted && formatted.includes(':')) {
+                simSecondsOfDay = hhmmToMins(formatted) * 60;
                 updateMapTrackers();
             }
         }
@@ -1942,14 +2004,55 @@
         function applyPresetStopToForm(val) {
             if (!val) return;
             const [name, lat, lng] = val.split('|');
-            document.getElementById('map-stop-name').value = name;
-            document.getElementById('map-stop-lat').value = lat;
-            document.getElementById('map-stop-lng').value = lng;
+            document.getElementById('map-stop-name').value = name || '';
+            document.getElementById('map-stop-lat').value = lat || '';
+            document.getElementById('map-stop-lng').value = lng || '';
+        }
 
-            const rt = document.getElementById('map-route-select').value.trim() || '1';
-            const existing = ensureRouteDirectionArray(rt, currentMapDirection);
-            const nextOffset = existing.length === 0 ? 0 : (existing[existing.length - 1].offsetMins + 5);
-            document.getElementById('map-stop-offset').value = nextOffset;
+        function onMapToolChange(toolVal) {
+            const drawCtrl = document.getElementById('map-draw-controls');
+            const mapDiv = document.getElementById('zhytomyr-map');
+            if (toolVal === 'draw_line') {
+                drawCtrl?.classList.remove('hidden');
+                if (ztMap) ztMap.dragging.disable();
+                if (mapDiv) mapDiv.style.cursor = 'crosshair';
+                updateCustomLineCounterUI();
+                showToast('Інструмент «Лінія» активний: клікайте по дорозі або ведіть затиснутою мишкою', 'info');
+            } else {
+                drawCtrl?.classList.add('hidden');
+                if (ztMap) ztMap.dragging.enable();
+                if (mapDiv) mapDiv.style.cursor = toolVal === 'none' ? '' : 'crosshair';
+            }
+            renderMapRouteStopsList();
+        }
+
+        function updateCustomLineCounterUI() {
+            const rt = document.getElementById('map-route-select')?.value.trim() || '1';
+            const countEl = document.getElementById('map-custom-line-count');
+            if (countEl) {
+                countEl.textContent = getCustomLineArray(rt, currentMapDirection).length;
+            }
+        }
+
+        function undoLastCustomLinePoint() {
+            const rt = document.getElementById('map-route-select')?.value.trim() || '1';
+            const arr = getCustomLineArray(rt, currentMapDirection);
+            if (arr.length === 0) return;
+            arr.pop();
+            delete routeRoadGeometryCache[`${rt}|${currentMapDirection}`];
+            saveFleetAndRoutes();
+            updateCustomLineCounterUI();
+            renderMapRouteStopsList();
+        }
+
+        function clearCustomLineForCurrentRoute() {
+            const rt = document.getElementById('map-route-select')?.value.trim() || '1';
+            setCustomLineArray(rt, currentMapDirection, []);
+            delete routeRoadGeometryCache[`${rt}|${currentMapDirection}`];
+            saveFleetAndRoutes();
+            updateCustomLineCounterUI();
+            renderMapRouteStopsList();
+            showToast(`Намальовану лінію для маршруту №${rt} очищено`);
         }
 
         function switchMapDirection(dir) {
@@ -1963,6 +2066,7 @@
                 fwdBtn.className = 'flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-2xs transition-all flex items-center justify-center gap-1';
                 bwdBtn.className = 'flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1';
             }
+            updateCustomLineCounterUI();
             renderMapRouteStopsList();
         }
 
@@ -1973,186 +2077,243 @@
                 showToast('Спочатку додайте хоча б 2 точки у прямому рейсі', 'error');
                 return;
             }
-            const maxMins = fwd[fwd.length - 1].offsetMins;
+            const totalDuration = fwd[fwd.length - 1].offsetMins;
             const reversed = [...fwd].reverse().map((pt, idx) => ({
                 ...pt,
-                id: 'bwd_' + Date.now() + '_' + idx,
-                offsetMins: Math.max(0, maxMins - pt.offsetMins)
+                id: 'rev_' + Date.now() + '_' + idx,
+                offsetMins: Math.max(0, totalDuration - pt.offsetMins)
             }));
             routeStopsMap[rt].backward = reversed;
+            const fwdLine = getCustomLineArray(rt, 'forward');
+            if (fwdLine.length >= 2) {
+                setCustomLineArray(rt, 'backward', [...fwdLine].reverse());
+            }
             delete routeRoadGeometryCache[`${rt}|backward`];
             saveFleetAndRoutes();
             switchMapDirection('backward');
-            showToast(`Сформовано зворотний рейс (${reversed.length} точок) для маршруту №${rt}`);
+            showToast(`Зворотний рейс для маршруту №${rt} сформовано дзеркально`);
+        }
+
+        function deleteMapStop(routeKey, stopId) {
+            const arr = ensureRouteDirectionArray(routeKey, currentMapDirection);
+            routeStopsMap[routeKey][currentMapDirection] = arr.filter(s => s.id !== stopId);
+            delete routeRoadGeometryCache[`${routeKey}|${currentMapDirection}`];
+            saveFleetAndRoutes();
+            renderMapRouteStopsList();
+            updateMapTrackers();
         }
 
         function seedZhytomyrDemoRoute() {
-            const rt = document.getElementById('map-route-select').value.trim() || '1';
+            const rt = document.getElementById('map-route-select')?.value.trim() || '1';
             routeStopsMap[rt] = {
                 forward: [
-                    { id: 'st_f1', kind: 'stop', name: 'Залізничний вокзал', offsetMins: 0, lat: 50.2683, lng: 28.6908 },
-                    { id: 'st_f2', kind: 'stop', name: 'Автовокзал (вул. Київська)', offsetMins: 4, lat: 50.2662, lng: 28.6852 },
-                    { id: 'st_f3', kind: 'stop', name: 'Житній ринок', offsetMins: 9, lat: 50.2583, lng: 28.6685 },
-                    { id: 'st_f4', kind: 'stop', name: 'Майдан Перемоги', offsetMins: 14, lat: 50.2589, lng: 28.6586 },
-                    { id: 'st_f5', kind: 'stop', name: 'Соборний майдан', offsetMins: 17, lat: 50.2547, lng: 28.6587 },
-                    { id: 'st_f6', kind: 'stop', name: 'Мальованка', offsetMins: 24, lat: 50.2568, lng: 28.6272 },
-                    { id: 'st_f7', kind: 'stop', name: 'Корбутівка (Гідропарк)', offsetMins: 31, lat: 50.2435, lng: 28.6095 }
+                    { id: 'demo_f1', kind: 'stop', name: 'Залізничний вокзал', offsetMins: 0, lat: 50.2683, lng: 28.6908 },
+                    { id: 'demo_f2', kind: 'stop', name: 'Автовокзал (Київська)', offsetMins: 4, lat: 50.2662, lng: 28.6852 },
+                    { id: 'demo_f3', kind: 'stop', name: 'Майдан Перемоги', offsetMins: 10, lat: 50.2589, lng: 28.6586 },
+                    { id: 'demo_f4', kind: 'stop', name: 'Соборний майдан', offsetMins: 13, lat: 50.2547, lng: 28.6587 },
+                    { id: 'demo_f5', kind: 'stop', name: 'Корбутівка (Гідропарк)', offsetMins: 22, lat: 50.2435, lng: 28.6095 }
                 ],
                 backward: [
-                    { id: 'st_b1', kind: 'stop', name: 'Корбутівка (Гідропарк)', offsetMins: 0, lat: 50.2435, lng: 28.6095 },
-                    { id: 'st_b2', kind: 'stop', name: 'Мальованка', offsetMins: 7, lat: 50.2568, lng: 28.6272 },
-                    { id: 'st_b3', kind: 'stop', name: 'Соборний майдан', offsetMins: 14, lat: 50.2547, lng: 28.6587 },
-                    { id: 'st_b4', kind: 'stop', name: 'Майдан Перемоги', offsetMins: 17, lat: 50.2589, lng: 28.6586 },
-                    { id: 'st_b5', kind: 'stop', name: 'Житній ринок', offsetMins: 22, lat: 50.2583, lng: 28.6685 },
-                    { id: 'st_b6', kind: 'stop', name: 'Автовокзал (вул. Київська)', offsetMins: 27, lat: 50.2662, lng: 28.6852 },
-                    { id: 'st_b7', kind: 'stop', name: 'Залізничний вокзал', offsetMins: 31, lat: 50.2683, lng: 28.6908 }
-                ]
+                    { id: 'demo_b1', kind: 'stop', name: 'Корбутівка (Гідропарк)', offsetMins: 0, lat: 50.2435, lng: 28.6095 },
+                    { id: 'demo_b2', kind: 'stop', name: 'Соборний майдан', offsetMins: 9, lat: 50.2547, lng: 28.6587 },
+                    { id: 'demo_b3', kind: 'stop', name: 'Житній ринок (вул. Велика Бердичівська)', offsetMins: 14, lat: 50.2535, lng: 28.6682 },
+                    { id: 'demo_b4', kind: 'stop', name: 'Залізничний вокзал', offsetMins: 22, lat: 50.2683, lng: 28.6908 }
+                ],
+                customLineForward: [],
+                customLineBackward: []
             };
             delete routeRoadGeometryCache[`${rt}|forward`];
             delete routeRoadGeometryCache[`${rt}|backward`];
             saveFleetAndRoutes();
             renderMapRouteStopsList();
             updateMapTrackers();
-            showToast(`Завантажено прямий та зворотний графіки Житомира для маршруту №${rt}`);
+            showToast(`Завантажено приклад маршруту №${rt} по дорогах Житомира`);
         }
 
-        function deleteRouteStop(routeKey, dir, stopId) {
-            const list = ensureRouteDirectionArray(routeKey, dir);
-            routeStopsMap[routeKey][dir] = list.filter(s => s.id !== stopId);
-            delete routeRoadGeometryCache[`${routeKey}|${dir}`];
-            saveFleetAndRoutes();
-            renderMapRouteStopsList();
-            updateMapTrackers();
-            showToast('Точку видалено з маршруту');
+        function buildSegmentWithDistances(latLngList) {
+            const cumDist = [0];
+            let total = 0;
+            for (let i = 1; i < latLngList.length; i++) {
+                const dLat = latLngList[i][0] - latLngList[i - 1][0];
+                const dLng = latLngList[i][1] - latLngList[i - 1][1];
+                total += Math.hypot(dLat, dLng);
+                cumDist.push(total);
+            }
+            return { points: latLngList, cumDist, totalDist: total };
+        }
+
+        function interpolateAlongRoadSegment(seg, ratio) {
+            if (!seg || !seg.points || seg.points.length === 0) return [50.2547, 28.6587];
+            if (seg.points.length === 1 || seg.totalDist === 0) return seg.points[0];
+            const target = Math.min(1, Math.max(0, ratio)) * seg.totalDist;
+            for (let i = 1; i < seg.cumDist.length; i++) {
+                if (target <= seg.cumDist[i]) {
+                    const span = Math.max(1e-9, seg.cumDist[i] - seg.cumDist[i - 1]);
+                    const localRatio = (target - seg.cumDist[i - 1]) / span;
+                    const pA = seg.points[i - 1];
+                    const pB = seg.points[i];
+                    return [
+                        pA[0] + (pB[0] - pA[0]) * localRatio,
+                        pA[1] + (pB[1] - pA[1]) * localRatio
+                    ];
+                }
+            }
+            return seg.points[seg.points.length - 1];
         }
 
         async function fetchRoadGeometryForDirection(routeKey, dir, sortedPoints) {
             const cacheKey = `${routeKey}|${dir}`;
+            const customLine = getCustomLineArray(routeKey, dir);
+
+            if (customLine.length >= 2) {
+                const fullSeg = buildSegmentWithDistances(customLine);
+                if (sortedPoints.length < 2) {
+                    const res = { sig: 'custom_' + customLine.length, segments: [fullSeg], isCustomLine: true };
+                    routeRoadGeometryCache[cacheKey] = res;
+                    return res;
+                }
+                const stopIndices = sortedPoints.map(pt => {
+                    let bestIdx = 0;
+                    let bestDist = Infinity;
+                    customLine.forEach((cPt, idx) => {
+                        const d = Math.hypot(cPt[0] - pt.lat, cPt[1] - pt.lng);
+                        if (d < bestDist) {
+                            bestDist = d;
+                            bestIdx = idx;
+                        }
+                    });
+                    return bestIdx;
+                });
+
+                const segments = [];
+                for (let i = 0; i < sortedPoints.length - 1; i++) {
+                    const idxA = stopIndices[i];
+                    const idxB = stopIndices[i + 1];
+                    if (idxB > idxA) {
+                        segments.push(buildSegmentWithDistances(customLine.slice(idxA, idxB + 1)));
+                    } else if (idxA > idxB) {
+                        segments.push(buildSegmentWithDistances(customLine.slice(idxB, idxA + 1).reverse()));
+                    } else {
+                        segments.push(buildSegmentWithDistances([[sortedPoints[i].lat, sortedPoints[i].lng], [sortedPoints[i + 1].lat, sortedPoints[i + 1].lng]]));
+                    }
+                }
+                const res = { sig: 'custom_' + customLine.length, segments, isCustomLine: true };
+                routeRoadGeometryCache[cacheKey] = res;
+                return res;
+            }
+
             if (sortedPoints.length < 2) {
                 routeRoadGeometryCache[cacheKey] = null;
                 return null;
             }
 
             const sig = sortedPoints.map(s => `${s.lat.toFixed(5)},${s.lng.toFixed(5)}`).join('|');
-            const cached = routeRoadGeometryCache[cacheKey];
-            if (cached && cached.sig === sig) {
-                return cached;
+            if (routeRoadGeometryCache[cacheKey] && routeRoadGeometryCache[cacheKey].sig === sig) {
+                return routeRoadGeometryCache[cacheKey];
             }
 
             const statusEl = document.getElementById('map-routing-status');
-            if (statusEl) statusEl.textContent = 'Прокладання маршруту по дорогах...';
+            if (statusEl) statusEl.textContent = `Прокладка маршруту №${routeKey} по дорозі...`;
 
             try {
-                const segments = [];
-                for (let i = 0; i < sortedPoints.length - 1; i++) {
-                    const a = sortedPoints[i];
-                    const b = sortedPoints[i + 1];
-                    const url = `https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`;
-                    const resp = await fetch(url);
-                    if (!resp.ok) throw new Error('OSRM HTTP error');
-                    const data = await resp.json();
-                    const coords = data?.routes?.[0]?.geometry?.coordinates;
-                    if (Array.isArray(coords) && coords.length >= 2) {
-                        const latLngs = coords.map(c => [c[1], c[0]]);
-                        segments.push(buildSegmentWithDistances(latLngs));
-                    } else {
-                        segments.push(buildSegmentWithDistances([[a.lat, a.lng], [b.lat, b.lng]]));
+                const coordsStr = sortedPoints.map(s => `${s.lng},${s.lat}`).join(';');
+                const url = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson&steps=true`;
+                const resp = await fetch(url);
+                if (!resp.ok) throw new Error('OSRM HTTP error');
+                const data = await resp.json();
+
+                if (data.code === 'Ok' && data.routes && data.routes[0]) {
+                    const routeObj = data.routes[0];
+                    const segments = [];
+
+                    if (Array.isArray(routeObj.legs) && routeObj.legs.length === sortedPoints.length - 1) {
+                        routeObj.legs.forEach((leg, idx) => {
+                            const legLatLngs = [];
+                            (leg.steps || []).forEach(step => {
+                                if (step.geometry && Array.isArray(step.geometry.coordinates)) {
+                                    step.geometry.coordinates.forEach(c => {
+                                        legLatLngs.push([c[1], c[0]]);
+                                    });
+                                }
+                            });
+                            if (legLatLngs.length < 2) {
+                                legLatLngs.push([sortedPoints[idx].lat, sortedPoints[idx].lng]);
+                                legLatLngs.push([sortedPoints[idx + 1].lat, sortedPoints[idx + 1].lng]);
+                            }
+                            segments.push(buildSegmentWithDistances(legLatLngs));
+                        });
+                    } else if (routeObj.geometry && Array.isArray(routeObj.geometry.coordinates)) {
+                        const allPts = routeObj.geometry.coordinates.map(c => [c[1], c[0]]);
+                        segments.push(buildSegmentWithDistances(allPts));
                     }
-                }
 
-                const result = { sig, segments };
-                routeRoadGeometryCache[cacheKey] = result;
-                if (statusEl) statusEl.textContent = '';
-                return result;
+                    const result = { sig, segments };
+                    routeRoadGeometryCache[cacheKey] = result;
+                    if (statusEl) statusEl.textContent = '';
+                    return result;
+                }
             } catch (err) {
-                const fallbackSegments = [];
-                for (let i = 0; i < sortedPoints.length - 1; i++) {
-                    const a = sortedPoints[i];
-                    const b = sortedPoints[i + 1];
-                    fallbackSegments.push(buildSegmentWithDistances([[a.lat, a.lng], [b.lat, b.lng]]));
-                }
-                const fallbackObj = { sig, segments: fallbackSegments };
-                routeRoadGeometryCache[cacheKey] = fallbackObj;
-                if (statusEl) statusEl.textContent = '';
-                return fallbackObj;
+                console.warn('Не вдалося отримати геометрію OSRM:', err);
             }
-        }
 
-        function buildSegmentWithDistances(latLngs) {
-            const cumDist = [0];
-            let total = 0;
-            for (let i = 1; i < latLngs.length; i++) {
-                const dLat = latLngs[i][0] - latLngs[i - 1][0];
-                const dLng = (latLngs[i][1] - latLngs[i - 1][1]) * Math.cos(latLngs[i][0] * Math.PI / 180);
-                const dist = Math.hypot(dLat, dLng);
-                total += dist;
-                cumDist.push(total);
+            const fallbackSegments = [];
+            for (let i = 0; i < sortedPoints.length - 1; i++) {
+                fallbackSegments.push(buildSegmentWithDistances([
+                    [sortedPoints[i].lat, sortedPoints[i].lng],
+                    [sortedPoints[i + 1].lat, sortedPoints[i + 1].lng]
+                ]));
             }
-            return { points: latLngs, cumDist, totalDist: total };
-        }
-
-        function interpolateAlongRoadSegment(segment, ratio) {
-            if (!segment || segment.points.length === 0) return [50.2589, 28.6586];
-            if (segment.points.length === 1 || segment.totalDist === 0 || ratio <= 0) return segment.points[0];
-            if (ratio >= 1) return segment.points[segment.points.length - 1];
-
-            const targetDist = segment.totalDist * ratio;
-            for (let i = 1; i < segment.cumDist.length; i++) {
-                if (targetDist <= segment.cumDist[i]) {
-                    const prevD = segment.cumDist[i - 1];
-                    const segSpan = Math.max(1e-9, segment.cumDist[i] - prevD);
-                    const localRatio = (targetDist - prevD) / segSpan;
-                    const p1 = segment.points[i - 1];
-                    const p2 = segment.points[i];
-                    return [
-                        p1[0] + (p2[0] - p1[0]) * localRatio,
-                        p1[1] + (p2[1] - p1[1]) * localRatio
-                    ];
-                }
-            }
-            return segment.points[segment.points.length - 1];
+            const fallbackResult = { sig, segments: fallbackSegments };
+            routeRoadGeometryCache[cacheKey] = fallbackResult;
+            if (statusEl) statusEl.textContent = '';
+            return fallbackResult;
         }
 
         async function renderMapRouteStopsList() {
             const rt = document.getElementById('map-route-select')?.value.trim() || '1';
+            updateCustomLineCounterUI();
             const tbody = document.getElementById('map-stops-tbody');
             const empty = document.getElementById('map-stops-empty');
-            if (!tbody) return;
+            const points = [...ensureRouteDirectionArray(rt, currentMapDirection)].sort((a, b) => a.offsetMins - b.offsetMins);
 
-            const activeList = [...ensureRouteDirectionArray(rt, currentMapDirection)].sort((a, b) => a.offsetMins - b.offsetMins);
-            if (activeList.length === 0) {
-                tbody.innerHTML = '';
-                empty?.classList.remove('hidden');
-            } else {
-                empty?.classList.add('hidden');
-                tbody.innerHTML = activeList.map(s => {
-                    const isWp = s.kind === 'waypoint';
-                    return `
-                        <tr class="hover:bg-slate-50 ${isWp ? 'bg-amber-50/40' : ''}">
-                            <td class="py-2 px-2.5 font-medium ${isWp ? 'text-amber-800 italic' : 'text-slate-800'}">
-                                ${isWp ? '◆ ' : ''}${escapeHTML(s.name)}
-                            </td>
-                            <td class="py-2 px-2 text-center font-mono font-bold text-blue-700">+${s.offsetMins} хв</td>
-                            <td class="py-2 px-2 text-right">
-                                <button type="button" onclick="deleteRouteStop('${escapeHTML(rt)}', '${currentMapDirection}', '${s.id}')" class="text-slate-400 hover:text-red-600 p-0.5">
-                                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    `;
-                }).join('');
+            if (tbody && empty) {
+                if (points.length === 0) {
+                    tbody.innerHTML = '';
+                    empty.classList.remove('hidden');
+                } else {
+                    empty.classList.add('hidden');
+                    tbody.innerHTML = points.map(s => {
+                        const isWp = s.kind === 'waypoint';
+                        return `
+                            <tr class="hover:bg-slate-50 ${isWp ? 'bg-amber-50/40' : ''}">
+                                <td class="py-2 px-2.5 font-medium text-slate-800 flex items-center gap-1.5">
+                                    ${isWp
+                                        ? '<span class="w-2 h-2 rotate-45 bg-amber-500 inline-block shrink-0" title="Опорна точка повороту"></span>'
+                                        : '<span class="w-2 h-2 rounded-full bg-blue-600 inline-block shrink-0" title="Зупинка"></span>'}
+                                    <span class="truncate">${escapeHTML(s.name)}</span>
+                                </td>
+                                <td class="py-2 px-2 text-center font-mono font-bold text-blue-700">+${s.offsetMins} хв</td>
+                                <td class="py-2 px-2 text-right">
+                                    <button type="button" onclick="deleteMapStop('${escapeHTML(rt)}', '${s.id}')" class="text-slate-400 hover:text-red-600">
+                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
             }
-            lucide.createIcons();
 
             if (ztMap && ztPolylineLayer && ztStopsLayer) {
-                const palette = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#e11d48'];
+                const palette = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#db2777'];
                 const routeKeys = Object.keys(routeStopsMap);
 
                 const tasks = [];
                 routeKeys.forEach(rKey => {
                     ['forward', 'backward'].forEach(dir => {
                         const pts = [...ensureRouteDirectionArray(rKey, dir)].sort((a, b) => a.offsetMins - b.offsetMins);
-                        if (pts.length >= 2) {
+                        const cLine = getCustomLineArray(rKey, dir);
+                        if (pts.length >= 2 || cLine.length >= 2) {
                             tasks.push(fetchRoadGeometryForDirection(rKey, dir, pts));
                         }
                     });
@@ -2166,12 +2327,41 @@
                     const color = palette[rIndex % palette.length];
                     ['forward', 'backward'].forEach(dir => {
                         const rPts = [...ensureRouteDirectionArray(rKey, dir)].sort((a, b) => a.offsetMins - b.offsetMins);
-                        if (rPts.length === 0) return;
+                        const cLine = getCustomLineArray(rKey, dir);
+                        if (rPts.length === 0 && cLine.length === 0) return;
 
                         const isCurrentEditing = (rKey === rt && dir === currentMapDirection);
                         const cachedRoad = routeRoadGeometryCache[`${rKey}|${dir}`];
 
-                        if (cachedRoad && Array.isArray(cachedRoad.segments) && cachedRoad.segments.length > 0) {
+                        if (cLine.length >= 2) {
+                            L.polyline(cLine, {
+                                color: isCurrentEditing ? '#e11d48' : color,
+                                weight: isCurrentEditing ? 5 : 3,
+                                opacity: isCurrentEditing ? 0.92 : 0.5,
+                                dashArray: dir === 'backward' ? '8, 6' : null
+                            }).addTo(ztPolylineLayer);
+
+                            if (isCurrentEditing && (document.getElementById('map-click-action')?.value === 'draw_line')) {
+                                cLine.forEach((pt, idx) => {
+                                    const vertexIcon = L.divIcon({
+                                        className: '',
+                                        html: `<div style="width:9px;height:9px;border-radius:9999px;background:#e11d48;border:2px solid #ffffff;box-shadow:0 1px 4px rgba(0,0,0,0.4);"></div>`,
+                                        iconSize: [9, 9],
+                                        iconAnchor: [4, 4]
+                                    });
+                                    const vMarker = L.marker(pt, { icon: vertexIcon, draggable: true });
+                                    vMarker.on('dragend', (ev) => {
+                                        const pos = ev.target.getLatLng();
+                                        const arr = getCustomLineArray(rKey, dir);
+                                        arr[idx] = [parseFloat(pos.lat.toFixed(6)), parseFloat(pos.lng.toFixed(6))];
+                                        delete routeRoadGeometryCache[`${rKey}|${dir}`];
+                                        saveFleetAndRoutes();
+                                        renderMapRouteStopsList();
+                                    });
+                                    vMarker.addTo(ztStopsLayer);
+                                });
+                            }
+                        } else if (cachedRoad && Array.isArray(cachedRoad.segments) && cachedRoad.segments.length > 0) {
                             const fullRoadCoords = [];
                             cachedRoad.segments.forEach((seg, sIdx) => {
                                 if (sIdx === 0) fullRoadCoords.push(...seg.points);
@@ -2241,6 +2431,7 @@
 
                 updateMapTrackers();
             }
+            lucide.createIcons();
         }
 
         function calculateVehiclePositionOnRoute(record, nowSeconds) {
@@ -3196,8 +3387,7 @@
                     panel.classList.remove('hidden');
                     btn.className = 'pb-3 text-sm font-bold border-b-2 border-blue-600 text-blue-600 flex items-center gap-2 whitespace-nowrap';
                 } else {
-                    panel.classList.add('hidden');
-                    btn.className = 'pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap';
+                    panel.className = 'pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap';
                 }
             });
         }
