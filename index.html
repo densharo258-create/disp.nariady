@@ -128,6 +128,116 @@
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
 
+    <!-- ЕКРАН ВХОДУ В СИСТЕМУ (Блокує доступ до сайту до успішної авторизації) -->
+    <div id="auth-gate-screen" class="fixed inset-0 z-50 bg-[#0b132b] flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden my-auto">
+            <div class="px-6 py-5 bg-slate-900 text-white flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-blue-600 flex items-center justify-center shrink-0 shadow-inner">
+                    <i data-lucide="shield-check" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight">Диспетчерська АРМ</h1>
+                    <p id="auth-subtitle" class="text-xs text-slate-400">Вхід до робочого місця чергового диспетчера</p>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <!-- Перемикач режиму: Вхід / Створення акаунту -->
+                <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                    <button type="button" id="auth-tab-login" onclick="switchAuthTab('login')"
+                        class="py-2 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-2xs transition-all">
+                        Увійти
+                    </button>
+                    <button type="button" id="auth-tab-register" onclick="switchAuthTab('register')"
+                        class="py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">
+                        Створити акаунт
+                    </button>
+                </div>
+
+                <!-- Повідомлення про помилку або підказку -->
+                <div id="auth-alert" class="hidden p-3 rounded-xl text-xs font-medium border"></div>
+
+                <!-- Форма входу -->
+                <form id="auth-login-form" class="space-y-4">
+                    <div>
+                        <label for="login-role" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                            1. Роль / Посада
+                        </label>
+                        <select id="login-role" required
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white cursor-pointer">
+                            <option value="Диспетчер">Диспетчер</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="login-username" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                            Логін диспетчера
+                        </label>
+                        <input type="text" id="login-username" required autocomplete="username" placeholder="Введіть ваш логін"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    </div>
+
+                    <div>
+                        <label for="login-password" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                            Пароль
+                        </label>
+                        <input type="password" id="login-password" required autocomplete="current-password" placeholder="Введіть пароль"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-bold rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>Увійти в систему</span>
+                    </button>
+                </form>
+
+                <!-- Форма створення нового логіну та паролю -->
+                <form id="auth-register-form" class="hidden space-y-4">
+                    <div>
+                        <label for="reg-role" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                            1. Роль / Посада
+                        </label>
+                        <select id="reg-role" required
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white cursor-pointer">
+                            <option value="Диспетчер">Диспетчер</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="reg-username" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                            Новий логін *
+                        </label>
+                        <input type="text" id="reg-username" required autocomplete="username" placeholder="Придумайте логін (напр. disp_zt)"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    </div>
+
+                    <div>
+                        <label for="reg-password" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                            Новий пароль *
+                        </label>
+                        <input type="password" id="reg-password" required autocomplete="new-password" placeholder="Мінімум 4 символи"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    </div>
+
+                    <div>
+                        <label for="reg-password-confirm" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                            Підтвердження паролю *
+                        </label>
+                        <input type="password" id="reg-password-confirm" required autocomplete="new-password" placeholder="Повторіть пароль"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-bold rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Створити та увійти</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- Контейнер для сповіщень (Toast) -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
 
@@ -186,6 +296,12 @@
                         <i data-lucide="pen-tool" class="w-4 h-4 text-amber-400"></i>
                         <span>Своя карта</span>
                     </button>
+                    <button type="button" id="nav-btn-alerts" onclick="switchMainSection('alerts')"
+                        class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all whitespace-nowrap text-slate-300 hover:text-white relative">
+                        <i data-lucide="bell-ring" class="w-4 h-4 text-rose-400"></i>
+                        <span>Віка коли хєси</span>
+                        <span id="nav-alerts-badge" class="hidden px-1.5 py-0.2 text-[10px] font-mono font-bold bg-rose-500 text-white rounded-full">0</span>
+                    </button>
                     <button type="button" id="nav-btn-fleet" onclick="switchMainSection('fleet')"
                         class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all whitespace-nowrap text-slate-300 hover:text-white">
                         <i data-lucide="bus" class="w-4 h-4"></i>
@@ -193,17 +309,22 @@
                     </button>
                     <button type="button" id="nav-btn-settings" onclick="switchMainSection('settings')"
                         class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all whitespace-nowrap text-slate-300 hover:text-white">
-                        <i data-lucide="database" class="w-4 h-4"></i>
+                        <i data-lucide="settings" class="w-4 h-4"></i>
                         <span>База / Налаштування</span>
                     </button>
                 </nav>
-
-                <!-- Права частина: Встановити додаток -->
-                <div class="hidden sm:flex items-center">
+                <!-- Права частина: Встановити додаток та Вийти -->
+                <div class="hidden sm:flex items-center gap-2">
+                    <span id="header-active-user-badge" class="px-2.5 py-1.5 rounded-xl text-xs font-mono font-semibold bg-slate-800 text-slate-200 border border-slate-700"></span>
                     <button type="button" onclick="handleInstallApp()"
                         class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#14203d] hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors flex items-center gap-2">
                         <i data-lucide="download" class="w-4 h-4 text-slate-300"></i>
                         <span>Встановити додаток</span>
+                    </button>
+                    <button type="button" onclick="logoutDispatcher()" title="Вийти з акаунту"
+                        class="px-3 py-2 rounded-xl text-xs font-semibold bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 transition-colors flex items-center gap-1.5">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>Вийти</span>
                     </button>
                 </div>
             </div>
@@ -1023,12 +1144,93 @@
                 </div>
 
                 <!-- Список активних машин з наряду на своїй карті -->
-                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-3">
-                    <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                        <i data-lucide="navigation" class="w-4 h-4 text-blue-600"></i>
-                        <span>ТЗ з наряду на своїй карті</span>
-                    </h3>
-                    <div id="cmap-vehicles-status-list" class="space-y-2 max-h-56 overflow-y-auto text-xs"></div>
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-3">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="navigation" class="w-4 h-4 text-blue-600"></i>
+                    <span>ТЗ з наряду на своїй карті</span>
+                </h3>
+                <div id="cmap-vehicles-status-list" class="space-y-2 max-h-56 overflow-y-auto text-xs"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- РОЗДІЛ 1.9: ВІКА КОЛИ ХЄСИ (ПОВІДОМЛЕННЯ ПРО ПОДІЇ ТА РУХ ТЗ)       -->
+    <!-- ===================================================================== -->
+    <section id="section-alerts" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 no-print">
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+            <div class="px-6 py-4 bg-[#0b132b] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-rose-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="bell-ring" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold">Віка коли хєси — Сповіщення про рухомий склад</h2>
+                        <p class="text-xs text-slate-400">Автоматичні повідомлення про прибуття нового ТЗ, ремонт, резерв або списання</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="markAllAlertsRead()"
+                        class="px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl transition-colors">
+                        Позначити прочитаними
+                    </button>
+                    <button type="button" onclick="clearAlertsFeed()"
+                        class="px-3 py-1.5 text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/30 rounded-xl transition-colors">
+                        Очистити журнал
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <!-- Швидка ручна відправка повідомлення/хєсу -->
+                <form id="custom-alert-form" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                    <div class="sm:col-span-3">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Тип події</label>
+                        <select id="custom-alert-type" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800">
+                            <option value="repair">🔧 Поставили на ремонт</option>
+                            <option value="arrival">🚌 Прибув новий ТЗ</option>
+                            <option value="writeoff">📋 Списання ТЗ</option>
+                            <option value="reserve">🟡 Переведено в резерв</option>
+                            <option value="custom">🚨 Інший хєс / тривога</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Борт. номер</label>
+                        <input type="text" id="custom-alert-board" placeholder="Напр. 105"
+                            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono font-bold text-xs text-slate-900">
+                    </div>
+                    <div class="sm:col-span-4">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Текст повідомлення</label>
+                        <input type="text" id="custom-alert-msg" required placeholder="Опишіть подію або хєс..."
+                            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <button type="submit" class="w-full py-2 px-3 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs rounded-xl transition-colors">
+                            Надіслати
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Фільтр подій -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap gap-1.5" id="alert-filter-pills">
+                        <button type="button" data-alert-filter="all" onclick="setAlertFilter('all')"
+                            class="alert-filter-btn px-3 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white">Усі</button>
+                        <button type="button" data-alert-filter="arrival" onclick="setAlertFilter('arrival')"
+                            class="alert-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Нові ТЗ</button>
+                        <button type="button" data-alert-filter="repair" onclick="setAlertFilter('repair')"
+                            class="alert-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Ремонт</button>
+                        <button type="button" data-alert-filter="writeoff" onclick="setAlertFilter('writeoff')"
+                            class="alert-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Списання</button>
+                    </div>
+                    <span class="text-xs text-slate-500">Всього сповіщень: <strong id="alerts-total-count" class="font-mono text-slate-800">0</strong></span>
+                </div>
+
+                <!-- Стрічка сповіщень -->
+                <div id="alerts-feed-list" class="space-y-2.5"></div>
+                <div id="alerts-empty-state" class="hidden py-10 text-center text-sm text-slate-400">
+                    Повідомлень поки немає. Додайте новий ТЗ, поставте машину на ремонт або спишіть її в Довідниках — сповіщення з'явиться тут автоматично.
                 </div>
             </div>
         </div>
@@ -1796,13 +1998,20 @@
         const STORAGE_KEY_REQUISITES = 'dispatcher_requisites_v2';
         const STORAGE_KEY_ROUTE_STOPS = 'dispatcher_zhytomyr_stops_v1';
         const STORAGE_KEY_CUSTOM_MAP = 'dispatcher_custom_white_map_v1';
+        const STORAGE_KEY_AUTH_USERS = 'dispatcher_auth_users_v1';
+        const STORAGE_KEY_AUTH_SESSION = 'dispatcher_auth_session_v1';
+        const STORAGE_KEY_ALERTS = 'dispatcher_vika_alerts_v1';
 
+        let authUsers = [];
+        let activeSession = null;
         let allDispatches = {};
         let fleetCatalog = [];
         let routeCatalog = [];
         let driverCatalog = [];
         let scheduleTemplates = [];
         let routeStopsMap = {};
+        let alertsFeed = [];
+        let activeAlertFilter = 'all';
         let customMapData = {
             strokes: [],      // { id, kind: 'road'|'brush', color, width, points: [{x,y}] }
             labels: [],       // { id, text, x, y, color }
@@ -2065,8 +2274,12 @@
                     if (markRepair) {
                         const oldVeh = fleetCatalog.find(v => v.board.toLowerCase() === oldBoard.toLowerCase());
                         if (oldVeh) {
+                            const prevSt = oldVeh.status || 'На ходу';
                             oldVeh.status = 'В ремонті';
                             saveFleetAndRoutes();
+                            if (prevSt !== 'В ремонті') {
+                                pushVikaAlert('repair', oldVeh.board, `ТЗ борт №${oldVeh.board} (${oldVeh.model}) знято з лінії (М-${item.route}) та поставлено на ремонт (${reason}).`);
+                            }
                         }
                     }
                     item.board = newBoard;
@@ -2092,15 +2305,21 @@
                 if (editId) {
                     const existing = fleetCatalog.find(v => v.id === editId);
                     if (existing) {
+                        const prevStatus = existing.status || 'На ходу';
                         existing.board = board;
                         existing.model = model;
                         existing.type = type;
                         existing.status = status;
+                        if (prevStatus !== status) {
+                            notifyVehicleStatusChange(existing, prevStatus, status);
+                        }
                     }
                     resetFleetForm();
                     showToast(`Оновлено ТЗ борт ${board}`);
                 } else {
-                    fleetCatalog.push({ id: 'veh_' + Date.now(), board, model, type, status });
+                    const newVeh = { id: 'veh_' + Date.now(), board, model, type, status };
+                    fleetCatalog.push(newVeh);
+                    pushVikaAlert('arrival', board, `На підприємство прибув новий ТЗ: ${type} «${model}», борт №${board} (статус: ${status}).`);
                     e.target.reset();
                     showToast(`Додано ТЗ борт ${board}`);
                 }
@@ -2123,6 +2342,9 @@
                         added++;
                     }
                 });
+                if (added > 0) {
+                    pushVikaAlert('arrival', boards.slice(0, 4).join(', '), `На підприємство прибуло нових ТЗ: ${added} од. (${type} «${model}»).`);
+                }
                 saveFleetAndRoutes();
                 renderFleetTable();
                 e.target.reset();
@@ -3028,14 +3250,164 @@
                 scheduleTemplates,
                 routeStopsMap,
                 customMapData,
+                alertsFeed,
                 allDispatches
             };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
-            a.download = `disp_arm_baza_${getTodayISO()}.json`;
+            a.download = `dispatcher_arm_backup_${getTodayISO()}.json`;
             a.click();
             showToast('Резервну копію бази (.json) збережено');
+        }
+
+        function changeFleetStatusQuick(id, newStatus) {
+            const v = fleetCatalog.find(x => x.id === id);
+            if (!v) return;
+            const prevStatus = v.status || 'На ходу';
+            if (prevStatus === newStatus) return;
+            v.status = newStatus;
+            notifyVehicleStatusChange(v, prevStatus, newStatus);
+            saveFleetAndRoutes();
+            renderFleetTable();
+        }
+
+        function deleteFleetVehicle(id) {
+            const target = fleetCatalog.find(v => v.id === id);
+            fleetCatalog = fleetCatalog.filter(v => v.id !== id);
+            if (target) {
+                pushVikaAlert('writeoff', target.board, `ТЗ борт №${target.board} (${target.model}, ${target.type}) списано / виведено з довідника парку.`);
+            }
+            saveFleetAndRoutes();
+            renderFleetTable();
+        }
+
+        // =========================================================================
+        // «ВІКА КОЛИ ХЄСИ» — СПОВІЩЕННЯ ПРО ПОДІЇ З ТЗ ТА ПІДПРИЄМСТВОМ
+        // =========================================================================
+        function saveAlertsFeed() {
+            try {
+                localStorage.setItem(STORAGE_KEY_ALERTS, JSON.stringify(alertsFeed));
+            } catch (e) { /* ignore quota errors */ }
+            updateAlertsBadge();
+            if (!document.getElementById('section-alerts')?.classList.contains('hidden')) {
+                renderAlertsFeed();
+            }
+        }
+
+        function pushVikaAlert(kind, board, message, silentToast = false) {
+            const item = {
+                id: 'al_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                kind: kind || 'custom',
+                board: board || '',
+                message,
+                createdAt: new Date().toISOString(),
+                unread: true
+            };
+            alertsFeed.unshift(item);
+            if (alertsFeed.length > 200) alertsFeed = alertsFeed.slice(0, 200);
+            saveAlertsFeed();
+            if (!silentToast) {
+                showToast(`Віка коли хєси: ${message}`, kind === 'repair' || kind === 'writeoff' ? 'error' : 'info');
+            }
+        }
+
+        function notifyVehicleStatusChange(veh, prevStatus, newStatus) {
+            if (newStatus === 'В ремонті') {
+                pushVikaAlert('repair', veh.board, `ТЗ борт №${veh.board} (${veh.model}) поставлено на ремонт / ТО (було: ${prevStatus}).`);
+            } else if (newStatus === 'Резерв') {
+                pushVikaAlert('reserve', veh.board, `ТЗ борт №${veh.board} (${veh.model}) переведено у резерв (було: ${prevStatus}).`);
+            } else if (newStatus === 'На ходу') {
+                pushVikaAlert('arrival', veh.board, `ТЗ борт №${veh.board} (${veh.model}) повернуто «На ходу» (було: ${prevStatus}).`);
+            } else {
+                pushVikaAlert('custom', veh.board, `Змінено статус ТЗ борт №${veh.board}: ${prevStatus} → ${newStatus}.`);
+            }
+        }
+
+        function updateAlertsBadge() {
+            const unread = alertsFeed.filter(a => a.unread).length;
+            const badge = document.getElementById('nav-alerts-badge');
+            if (!badge) return;
+            if (unread > 0) {
+                badge.textContent = unread > 99 ? '99+' : String(unread);
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function markAllAlertsRead() {
+            alertsFeed.forEach(a => a.unread = false);
+            saveAlertsFeed();
+            renderAlertsFeed();
+            showToast('Усі сповіщення позначено прочитаними');
+        }
+
+        function clearAlertsFeed() {
+            if (!alertsFeed.length) return;
+            showConfirm('Очистити журнал «Віка коли хєси»?', 'Видалити всі збережені повідомлення про події з ТЗ?', () => {
+                alertsFeed = [];
+                saveAlertsFeed();
+                renderAlertsFeed();
+                showToast('Журнал сповіщень очищено');
+            });
+        }
+
+        function setAlertFilter(filterKey) {
+            activeAlertFilter = filterKey;
+            document.querySelectorAll('.alert-filter-btn').forEach(btn => {
+                const isAct = btn.dataset.alertFilter === filterKey;
+                btn.className = isAct
+                    ? 'alert-filter-btn px-3 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white'
+                    : 'alert-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+            });
+            renderAlertsFeed();
+        }
+
+        function renderAlertsFeed() {
+            const listEl = document.getElementById('alerts-feed-list');
+            const emptyEl = document.getElementById('alerts-empty-state');
+            const totalEl = document.getElementById('alerts-total-count');
+            if (!listEl) return;
+
+            const filtered = activeAlertFilter === 'all'
+                ? alertsFeed
+                : alertsFeed.filter(a => a.kind === activeAlertFilter);
+
+            if (totalEl) totalEl.textContent = String(filtered.length);
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl?.classList.remove('hidden');
+                return;
+            }
+            emptyEl?.classList.add('hidden');
+
+            const metaByKind = {
+                arrival: { label: 'Новий ТЗ / На ходу', cls: 'bg-emerald-50 border-emerald-200 text-emerald-900', tagCls: 'bg-emerald-600 text-white' },
+                repair: { label: 'Ремонт / ТО', cls: 'bg-red-50 border-red-200 text-red-900', tagCls: 'bg-red-600 text-white' },
+                writeoff: { label: 'Списання', cls: 'bg-slate-100 border-slate-300 text-slate-900', tagCls: 'bg-slate-800 text-white' },
+                reserve: { label: 'Резерв', cls: 'bg-amber-50 border-amber-200 text-amber-900', tagCls: 'bg-amber-500 text-slate-950' },
+                custom: { label: 'Подія / Хєс', cls: 'bg-rose-50 border-rose-200 text-rose-900', tagCls: 'bg-rose-600 text-white' }
+            };
+
+            listEl.innerHTML = filtered.map(a => {
+                const m = metaByKind[a.kind] || metaByKind.custom;
+                const timeStr = a.createdAt ? new Date(a.createdAt).toLocaleString('uk-UA') : '';
+                return `
+                    <div class="p-3.5 rounded-xl border ${m.cls} flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${a.unread ? 'ring-2 ring-blue-500/30' : 'opacity-85'}">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${m.tagCls}">${m.label}</span>
+                                ${a.board ? `<span class="px-2 py-0.5 rounded-md bg-white/80 border border-black/10 font-mono font-bold text-xs">Борт ${escapeHTML(a.board)}</span>` : ''}
+                                ${a.unread ? `<span class="text-[10px] font-bold text-blue-700 uppercase">• Нове</span>` : ''}
+                            </div>
+                            <p class="text-xs sm:text-sm font-semibold">${escapeHTML(a.message)}</p>
+                        </div>
+                        <span class="text-[11px] font-mono opacity-75 shrink-0">${escapeHTML(timeStr)}</span>
+                    </div>
+                `;
+            }).join('');
         }
 
         function importDatabaseJSON(event) {
@@ -3053,10 +3425,12 @@
                     if (data.requisites) requisites = data.requisites;
                     if (data.routeStopsMap) routeStopsMap = normalizeRouteStopsMap(data.routeStopsMap);
                     if (data.customMapData) customMapData = data.customMapData;
+                    if (Array.isArray(data.alertsFeed)) alertsFeed = data.alertsFeed;
 
                     localStorage.setItem(STORAGE_KEY_REQUISITES, JSON.stringify(requisites));
                     saveDispatches();
                     saveFleetAndRoutes();
+                    saveAlertsFeed();
                     applyRequisitesToUI();
                     renderTable();
                     renderFleetTable();
@@ -3961,7 +4335,7 @@
         let mapTimerInterval = null;
 
         function switchMainSection(sec) {
-            ['dispatch', 'map', 'custommap', 'fleet', 'settings'].forEach(name => {
+            ['dispatch', 'map', 'custommap', 'alerts', 'fleet', 'settings'].forEach(name => {
                 const el = document.getElementById(`section-${name}`);
                 const btn = document.getElementById(`nav-btn-${name}`);
                 if (name === sec) {
@@ -3984,6 +4358,10 @@
             } else if (sec === 'custommap') {
                 initCustomMapCanvas();
                 startMapClockLoop();
+            } else if (sec === 'alerts') {
+                alertsFeed.forEach(a => a.unread = false);
+                saveAlertsFeed();
+                renderAlertsFeed();
             } else if (sec === 'settings') {
                 updateDbStats();
             } else if (sec === 'fleet') {
@@ -4048,6 +4426,9 @@
 
                 const rawStops = localStorage.getItem(STORAGE_KEY_ROUTE_STOPS);
                 if (rawStops) routeStopsMap = normalizeRouteStopsMap(JSON.parse(rawStops));
+
+                const rawAlerts = localStorage.getItem(STORAGE_KEY_ALERTS);
+                if (rawAlerts) alertsFeed = JSON.parse(rawAlerts) || [];
 
                 const rawCmap = localStorage.getItem(STORAGE_KEY_CUSTOM_MAP);
                 if (rawCmap) {
@@ -4121,8 +4502,189 @@
             }
         }
 
+        // =========================================================================
+        // АВТОРИЗАЦІЯ ТА СТВОРЕННЯ АКАУНТУ ДИСПЕТЧЕРА
+        // =========================================================================
+        function hashPasswordSimple(pw) {
+            let h = 2166136261;
+            for (let i = 0; i < pw.length; i++) {
+                h ^= pw.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return (h >>> 0).toString(16);
+        }
+
+        function loadAuthState() {
+            try {
+                const rawUsers = localStorage.getItem(STORAGE_KEY_AUTH_USERS);
+                authUsers = rawUsers ? (JSON.parse(rawUsers) || []) : [];
+                const rawSess = sessionStorage.getItem(STORAGE_KEY_AUTH_SESSION);
+                activeSession = rawSess ? JSON.parse(rawSess) : null;
+            } catch (e) {
+                authUsers = [];
+                activeSession = null;
+            }
+        }
+
+        function showAuthAlert(msg, isError = true) {
+            const box = document.getElementById('auth-alert');
+            if (!box) return;
+            box.textContent = msg;
+            box.className = isError
+                ? 'p-3 rounded-xl text-xs font-semibold border bg-red-50 text-red-700 border-red-200'
+                : 'p-3 rounded-xl text-xs font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200';
+            box.classList.remove('hidden');
+        }
+
+        function hideAuthAlert() {
+            document.getElementById('auth-alert')?.classList.add('hidden');
+        }
+
+        function switchAuthTab(mode) {
+            hideAuthAlert();
+            const loginForm = document.getElementById('auth-login-form');
+            const regForm = document.getElementById('auth-register-form');
+            const tabLogin = document.getElementById('auth-tab-login');
+            const tabReg = document.getElementById('auth-tab-register');
+            const sub = document.getElementById('auth-subtitle');
+
+            if (mode === 'login') {
+                loginForm?.classList.remove('hidden');
+                regForm?.classList.add('hidden');
+                if (tabLogin) tabLogin.className = 'py-2 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-2xs transition-all';
+                if (tabReg) tabReg.className = 'py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+                if (sub) sub.textContent = 'Вхід до робочого місця чергового диспетчера';
+            } else {
+                regForm?.classList.remove('hidden');
+                loginForm?.classList.add('hidden');
+                if (tabReg) tabReg.className = 'py-2 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-2xs transition-all';
+                if (tabLogin) tabLogin.className = 'py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
+                if (sub) sub.textContent = 'Створення нового облікового запису диспетчера';
+            }
+        }
+
+        function applyAuthGateState() {
+            const gate = document.getElementById('auth-gate-screen');
+            const badge = document.getElementById('header-active-user-badge');
+            const isValid = activeSession && activeSession.username && authUsers.some(
+                u => u.username.toLowerCase() === activeSession.username.toLowerCase() && u.role === activeSession.role
+            );
+
+            if (isValid) {
+                gate?.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+                if (badge) {
+                    badge.textContent = `${activeSession.role}: ${activeSession.username}`;
+                    badge.classList.remove('hidden');
+                }
+            } else {
+                activeSession = null;
+                sessionStorage.removeItem(STORAGE_KEY_AUTH_SESSION);
+                gate?.classList.remove('hidden');
+                document.body.classList.add('overflow-hidden');
+                if (badge) badge.classList.add('hidden');
+
+                if (authUsers.length === 0) {
+                    switchAuthTab('register');
+                    showAuthAlert('Акаунтів ще немає. Створіть логін та пароль диспетчера, щоб увійти на сайт.', false);
+                } else {
+                    switchAuthTab('login');
+                }
+            }
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function logoutDispatcher() {
+            activeSession = null;
+            sessionStorage.removeItem(STORAGE_KEY_AUTH_SESSION);
+            const pwEl = document.getElementById('login-password');
+            if (pwEl) pwEl.value = '';
+            applyAuthGateState();
+            showToast('Ви вийшли з акаунту диспетчера', 'info');
+        }
+
+        function setupAuthListeners() {
+            document.getElementById('auth-login-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                hideAuthAlert();
+                const role = document.getElementById('login-role').value;
+                const username = document.getElementById('login-username').value.trim();
+                const password = document.getElementById('login-password').value;
+
+                if (!username || !password) {
+                    showAuthAlert('Введіть логін і пароль.');
+                    return;
+                }
+
+                const user = authUsers.find(
+                    u => u.username.toLowerCase() === username.toLowerCase() && u.role === role
+                );
+
+                if (!user) {
+                    showAuthAlert('Такого логіну не знайдено. Перейдіть на вкладку «Створити акаунт», щоб зареєструватися.');
+                    return;
+                }
+
+                if (user.passwordHash !== hashPasswordSimple(password)) {
+                    showAuthAlert('Невірний пароль. Спробуйте ще раз.');
+                    return;
+                }
+
+                activeSession = { role: user.role, username: user.username, loggedInAt: Date.now() };
+                sessionStorage.setItem(STORAGE_KEY_AUTH_SESSION, JSON.stringify(activeSession));
+                applyAuthGateState();
+                showToast(`Вітаємо, ${user.role} ${user.username}!`);
+            });
+
+            document.getElementById('auth-register-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                hideAuthAlert();
+                const role = document.getElementById('reg-role').value;
+                const username = document.getElementById('reg-username').value.trim();
+                const password = document.getElementById('reg-password').value;
+                const confirmPw = document.getElementById('reg-password-confirm').value;
+
+                if (username.length < 2) {
+                    showAuthAlert('Логін має містити щонайменше 2 символи.');
+                    return;
+                }
+                if (password.length < 4) {
+                    showAuthAlert('Пароль має містити щонайменше 4 символи.');
+                    return;
+                }
+                if (password !== confirmPw) {
+                    showAuthAlert('Паролі не співпадають.');
+                    return;
+                }
+                if (authUsers.some(u => u.username.toLowerCase() === username.toLowerCase() && u.role === role)) {
+                    showAuthAlert('Диспетчер з таким логіном уже існує. Оберіть інший логін або увійдіть.');
+                    return;
+                }
+
+                const newUser = {
+                    id: 'usr_' + Date.now(),
+                    role,
+                    username,
+                    passwordHash: hashPasswordSimple(password),
+                    createdAt: new Date().toISOString()
+                };
+                authUsers.push(newUser);
+                localStorage.setItem(STORAGE_KEY_AUTH_USERS, JSON.stringify(authUsers));
+
+                activeSession = { role, username, loggedInAt: Date.now() };
+                sessionStorage.setItem(STORAGE_KEY_AUTH_SESSION, JSON.stringify(activeSession));
+                document.getElementById('auth-register-form').reset();
+                applyAuthGateState();
+                showToast(`Акаунт диспетчера «${username}» створено!`);
+            });
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             loadFromStorage();
+            loadAuthState();
+            setupAuthListeners();
+            applyAuthGateState();
+
             const dateInput = document.getElementById('dispatch-date');
             if (dateInput) dateInput.value = currentDate;
 
@@ -4137,12 +4699,24 @@
             setupFormListeners();
             setupBulkFleetCounter();
             startLiveClock();
+            updateAlertsBadge();
+
+            document.getElementById('custom-alert-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const kind = document.getElementById('custom-alert-type').value;
+                const board = document.getElementById('custom-alert-board').value.trim();
+                const msg = document.getElementById('custom-alert-msg').value.trim();
+                if (!msg) return;
+                pushVikaAlert(kind, board, msg);
+                e.target.reset();
+            });
 
             renderTable();
             renderFleetTable();
             renderDriverCatalogTable();
             renderRouteCatalogTable();
             renderTemplateCatalogTable();
+            renderAlertsFeed();
             lucide.createIcons();
         });
     </script>
