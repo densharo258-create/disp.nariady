@@ -165,13 +165,14 @@
                         </label>
                         <select id="login-role" required
                             class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white cursor-pointer">
-                            <option value="Диспетчер">Диспетчер</option>
+                            <option value="Редактор">Редактор (Диспетчер)</option>
+                            <option value="Відвідувач">Відвідувач (Перегляд)</option>
                         </select>
                     </div>
 
                     <div>
                         <label for="login-username" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                            Логін диспетчера
+                            Логін
                         </label>
                         <input type="text" id="login-username" required autocomplete="username" placeholder="Введіть ваш логін"
                             class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
@@ -190,6 +191,24 @@
                         <i data-lucide="log-in" class="w-4 h-4"></i>
                         <span>Увійти в систему</span>
                     </button>
+
+                    <div class="pt-2 border-t border-slate-100">
+                        <button type="button" onclick="toggleQuickDeviceCodeLogin()"
+                            class="w-full text-center text-[11px] font-semibold text-blue-600 hover:underline">
+                            Вхід з іншого пристрою за ключем акаунту
+                        </button>
+                        <div id="quick-device-key-box" class="hidden mt-2.5 p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                            <p class="text-[11px] text-slate-600">Вставте ключ акаунту (або спільний ключ бази), скопійований з іншого пристрою:</p>
+                            <div class="flex gap-1.5">
+                                <input type="text" id="quick-device-key-input" placeholder="DISP-KEY-..."
+                                    class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono text-xs">
+                                <button type="button" onclick="importDeviceAccountKey()"
+                                    class="px-3 py-1.5 bg-slate-900 text-white text-xs font-bold rounded-lg">
+                                    Підключити
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </form>
 
                 <!-- Форма створення нового логіну та паролю -->
@@ -198,10 +217,19 @@
                         <label for="reg-role" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
                             1. Роль / Посада
                         </label>
-                        <select id="reg-role" required
+                        <select id="reg-role" required onchange="onRegRoleChange(this.value)"
                             class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white cursor-pointer">
-                            <option value="Диспетчер">Диспетчер</option>
+                            <option value="Редактор">Редактор (Диспетчер)</option>
+                            <option value="Відвідувач">Відвідувач (Перегляд)</option>
                         </select>
+                    </div>
+
+                    <div id="reg-editor-code-wrap">
+                        <label for="reg-editor-secret" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                            Код реєстрації Редактора <span class="text-slate-400 font-normal">(якщо вже є Редактор)</span>
+                        </label>
+                        <input type="text" id="reg-editor-secret" placeholder="Перший Редактор створюється без коду"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
                     </div>
 
                     <div>
@@ -320,12 +348,20 @@
                     </button>
                 </nav>
                 <!-- Права частина: Встановити додаток та Вийти -->
-                <div class="hidden sm:flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="header-cloud-sync-badge" class="px-2 py-1 rounded-lg text-[10px] font-mono font-bold bg-slate-800 text-slate-400 border border-slate-700" title="Статус синхронізації між пристроями">
+                        ЛОКАЛЬНО
+                    </span>
                     <span id="header-active-user-badge" class="px-2.5 py-1.5 rounded-xl text-xs font-mono font-semibold bg-slate-800 text-slate-200 border border-slate-700"></span>
+                    <button type="button" onclick="copyCurrentAccountTransferKey()" title="Скопіювати ключ для входу з іншого пристрою"
+                        class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-[#14203d] hover:bg-slate-800 text-sky-300 border border-slate-700 transition-colors flex items-center gap-1.5">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                        <span class="hidden md:inline">Ключ пристрою</span>
+                    </button>
                     <button type="button" onclick="handleInstallApp()"
                         class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#14203d] hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors flex items-center gap-2">
                         <i data-lucide="download" class="w-4 h-4 text-slate-300"></i>
-                        <span>Встановити додаток</span>
+                        <span class="hidden sm:inline">Встановити додаток</span>
                     </button>
                     <button type="button" onclick="logoutDispatcher()" title="Вийти з акаунту"
                         class="px-3 py-2 rounded-xl text-xs font-semibold bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 transition-colors flex items-center gap-1.5">
@@ -337,19 +373,14 @@
         </div>
     </header>
 
-    <!-- ШАПКА ДЛЯ ДРУКОВАНОЇ ФОРМИ А4 -->
-    <div class="print-only max-w-7xl mx-auto px-4 pt-2 mb-6">
-        <div class="flex justify-between items-start border-b-2 border-black pb-3 mb-4">
-            <div>
-                <p id="print-company-name" class="text-xs uppercase tracking-wider font-bold">Диспетчерська служба руху</p>
-                <h1 class="text-xl font-bold uppercase mt-1">НАРЯД НА ВИПУСК РУХОМОГО СКЛАДУ</h1>
-                <p class="text-sm mt-1">Дата випуску: <strong id="print-date-display" class="font-mono"></strong></p>
+    <!-- БАНЕР РЕЖИМУ ВІДВІДУВАЧА (Показується коли увійшов Відвідувач) -->
+    <div id="visitor-readonly-banner" class="hidden bg-amber-50 border-b border-amber-200 text-amber-950 px-4 py-2 text-xs no-print">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-bold uppercase text-[10px]">Режим відвідувача</span>
+                <span id="visitor-banner-desc">Ви увійшли для перегляду. Редагування карт і нарядів обмежено правами, які надав Редактор.</span>
             </div>
-            <div class="text-right text-xs space-y-1">
-                <p>Всього одиниць на лінії: <strong id="print-total-count">0</strong></p>
-                <p>Задіяно маршрутів: <strong id="print-routes-count">0</strong></p>
-                <p id="print-shifts-summary"></p>
-            </div>
+            <span id="visitor-granted-summary" class="font-mono text-[11px] text-amber-800"></span>
         </div>
     </div>
 
@@ -379,7 +410,7 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="openAutoDispatchModal()"
+                <button type="button" data-perm-edit="dispatch" onclick="openAutoDispatchModal()"
                     class="px-3.5 py-2 text-xs font-bold bg-amber-400 hover:bg-amber-500 text-slate-950 rounded-xl transition-colors flex items-center gap-1.5 shadow-2xs">
                     <i data-lucide="wand-2" class="w-4 h-4"></i>
                     <span>Авто-генерація</span>
@@ -389,7 +420,7 @@
                     <i data-lucide="send" class="w-4 h-4"></i>
                     <span>Для Telegram / Viber</span>
                 </button>
-                <button type="button" onclick="copyToNextDay()"
+                <button type="button" data-perm-edit="dispatch" onclick="copyToNextDay()"
                     class="px-3.5 py-2 text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl transition-colors flex items-center gap-1.5">
                     <i data-lucide="copy-plus" class="w-4 h-4"></i>
                     <span>На завтра</span>
@@ -471,7 +502,7 @@
         </section>
 
         <!-- Форма швидкого додавання запису -->
-        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5 no-print">
+        <section data-perm-edit="dispatch" class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5 no-print">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
                 <div class="flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-blue-600"></span>
@@ -610,7 +641,7 @@
                         <option value="created">За часом додавання</option>
                     </select>
 
-                    <button type="button" onclick="clearCurrentDay()" title="Очистити наряд за обрану дату"
+                    <button type="button" data-perm-edit="dispatch" onclick="clearCurrentDay()" title="Очистити наряд за обрану дату"
                         class="px-3 py-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl transition-colors flex items-center gap-1.5 ml-auto lg:ml-2">
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         <span>Очистити день</span>
@@ -746,7 +777,7 @@
                     <div class="flex flex-wrap items-center gap-3">
                         <span class="font-semibold text-slate-700">Активних трекерів на лінії: <strong id="map-active-trackers-count" class="font-mono text-blue-600">0</strong></span>
                         <span class="text-slate-300">|</span>
-                        <div class="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1">
+                        <div data-perm-edit="map" class="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1">
                             <span class="text-[11px] font-semibold text-slate-500">Інструмент:</span>
                             <select id="map-click-action" onchange="onMapToolChange(this.value)" class="text-xs font-bold text-blue-700 bg-transparent focus:outline-none cursor-pointer">
                                 <option value="none">🖐 Перегляд карти</option>
@@ -755,7 +786,7 @@
                                 <option value="waypoint">◆ Опорна точка повороту</option>
                             </select>
                         </div>
-                        <div id="map-draw-controls" class="hidden inline-flex items-center gap-1.5 bg-amber-50 border border-amber-300 rounded-lg px-2 py-1">
+                        <div id="map-draw-controls" data-perm-edit="map" class="hidden inline-flex items-center gap-1.5 bg-amber-50 border border-amber-300 rounded-lg px-2 py-1">
                             <span class="text-[11px] font-bold text-amber-800">Точок лінії: <span id="map-custom-line-count" class="font-mono">0</span></span>
                             <button type="button" onclick="undoLastCustomLinePoint()" title="Скасувати останню точку лінії"
                                 class="px-1.5 py-0.5 bg-white hover:bg-slate-100 border border-amber-300 rounded text-[11px] font-semibold text-slate-700">
@@ -847,12 +878,16 @@
                     </div>
 
                     <!-- Форма додавання зупинки (звичайної або кінцевої з прибуттям і відправленням) -->
-                    <form id="map-add-stop-form" class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
+                    <form id="map-add-stop-form" data-perm-edit="map" class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 cursor-pointer">
                                 <input type="checkbox" id="map-stop-is-terminal" onchange="toggleTerminalScheduleFields()" class="rounded text-rose-600">
                                 <span>Кінцева зупинка (прибуття і відправлення)</span>
                             </label>
+                            <button type="button" onclick="openDayScheduleModal('map')"
+                                class="px-2 py-1 text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg">
+                                Розклад 05:00–23:00
+                            </button>
                         </div>
 
                         <div class="grid grid-cols-12 gap-2">
@@ -1012,34 +1047,34 @@
                             <i data-lucide="hand" class="w-3.5 h-3.5"></i>
                             <span>Рука</span>
                         </button>
-                        <button type="button" data-cmap-tool="road" onclick="setCustomCanvasTool('road')"
+                        <button type="button" data-perm-edit="custommap" data-cmap-tool="road" onclick="setCustomCanvasTool('road')"
                             class="cmap-tool-btn px-2.5 py-1.5 rounded-lg font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 flex items-center gap-1">
                             <i data-lucide="git-commit" class="w-3.5 h-3.5 text-slate-600"></i>
                             <span>Дорога (фонова)</span>
                         </button>
-                        <button type="button" data-cmap-tool="route_line" onclick="setCustomCanvasTool('route_line')"
+                        <button type="button" data-perm-edit="custommap" data-cmap-tool="route_line" onclick="setCustomCanvasTool('route_line')"
                             class="cmap-tool-btn px-2.5 py-1.5 rounded-lg font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 flex items-center gap-1">
                             <i data-lucide="route" class="w-3.5 h-3.5 text-blue-600"></i>
                             <span>Лінія маршруту</span>
                         </button>
-                        <button type="button" data-cmap-tool="stop" onclick="setCustomCanvasTool('stop')"
+                        <button type="button" data-perm-edit="custommap" data-cmap-tool="stop" onclick="setCustomCanvasTool('stop')"
                             class="cmap-tool-btn px-2.5 py-1.5 rounded-lg font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 flex items-center gap-1">
                             <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600"></i>
                             <span>Зупинка</span>
                         </button>
-                        <button type="button" data-cmap-tool="brush" onclick="setCustomCanvasTool('brush')"
+                        <button type="button" data-perm-edit="custommap" data-cmap-tool="brush" onclick="setCustomCanvasTool('brush')"
                             class="cmap-tool-btn px-2.5 py-1.5 rounded-lg font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 flex items-center gap-1">
                             <i data-lucide="brush" class="w-3.5 h-3.5 text-indigo-600"></i>
                             <span>Олівець</span>
                         </button>
-                        <button type="button" data-cmap-tool="text" onclick="setCustomCanvasTool('text')"
+                        <button type="button" data-perm-edit="custommap" data-cmap-tool="text" onclick="setCustomCanvasTool('text')"
                             class="cmap-tool-btn px-2.5 py-1.5 rounded-lg font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 flex items-center gap-1">
                             <i data-lucide="type" class="w-3.5 h-3.5 text-amber-600"></i>
                             <span>Підпис</span>
                         </button>
                     </div>
 
-                    <div class="flex items-center gap-1.5">
+                    <div data-perm-edit="custommap" class="flex items-center gap-1.5">
                         <input type="color" id="cmap-stroke-color" value="#2563eb" title="Колір лінії / олівця"
                             class="w-7 h-7 p-0.5 bg-white border border-slate-300 rounded-lg cursor-pointer">
                         <select id="cmap-stroke-width" title="Товщина лінії" class="px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs font-mono">
@@ -1123,12 +1158,16 @@
                     </div>
 
                     <!-- Налаштування нової зупинки або підпису -->
-                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
-                        <div class="flex items-center justify-between">
+                    <div data-perm-edit="custommap" class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
                             <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-800 cursor-pointer">
                                 <input type="checkbox" id="cmap-stop-is-terminal" onchange="toggleCmapTerminalFields()" class="rounded text-rose-600">
                                 <span>Кінцева (приб. і відпр.)</span>
                             </label>
+                            <button type="button" onclick="openDayScheduleModal('cmap')"
+                                class="px-2 py-0.5 text-[10px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg">
+                                Розклад 05:00–23:00
+                            </button>
                         </div>
                         <div class="grid grid-cols-12 gap-2">
                             <div class="col-span-7">
@@ -1208,754 +1247,509 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- РОЗДІЛ 1.85: ПРИБУТТЯ НА ЗУПИНКИ (ЖУРНАЛ ТА ВІДХИЛЕННЯ БОТІВ)       -->
+    <!-- РОЗДІЛ 2: ПРИБУТТЯ НА ЗУПИНКИ ТА РЕЙТИНГ ПУНКТУАЛЬНОСТІ              -->
     <!-- ===================================================================== -->
-    <section id="section-arrivals" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 no-print">
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-            <div class="px-6 py-4 bg-[#0b132b] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-cyan-500 text-slate-950 flex items-center justify-center shrink-0">
-                        <i data-lucide="clock-check" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-base font-bold">Прибуття на зупинки — Повідомлення симуляції та ботів</h2>
-                        <p class="text-xs text-slate-400">Фактичний час прибуття/відправлення ТЗ на зупинки з урахуванням відхилень (-2 хв раніше .. +3 хв запізнення)</p>
-                    </div>
+    <section id="section-arrivals" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 no-print">
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Журнал прибуття на зупинки</h2>
+                    <p class="text-xs text-slate-500">Фіксація проходження зупинок у симуляції з урахуванням відхилень (-2..+3 хв)</p>
                 </div>
-
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="clearArrivalsLog()"
-                        class="px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl transition-colors">
-                        Очистити журнал
-                    </button>
-                </div>
-            </div>
-
-            <div class="p-6 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
-                    <div class="flex flex-wrap items-center gap-3">
-                        <span class="font-semibold text-slate-700">Записів прибуття: <strong id="arrivals-total-count" class="font-mono text-cyan-700">0</strong></span>
-                        <span class="text-slate-300">|</span>
-                        <span class="text-slate-600">Ліміт ботів: <strong class="font-mono text-emerald-700">-2 хв (раніше)</strong> … <strong class="font-mono text-amber-700">+3 хв (запізнення)</strong></span>
-                    </div>
-                    <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
-                        <input type="checkbox" id="arrivals-toast-toggle" class="rounded text-cyan-600">
-                        <span>Показувати спливаючі тости при кожному прибутті</span>
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl">
+                        <input type="checkbox" id="arrivals-toast-toggle" checked class="rounded text-blue-600">
+                        <span>Спливаючі сповіщення</span>
                     </label>
+                    <input type="text" id="arrivals-filter-board" oninput="renderArrivalsFeed()" placeholder="Фільтр за бортом, М-№ або зупинкою..."
+                        class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+                    <button type="button" data-perm-edit="dispatch" onclick="clearArrivalsLog()"
+                        class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-xl text-xs font-semibold">
+                        Очистити
+                    </button>
                 </div>
-
-                <!-- Рейтинг дотримання графіка (Дисципліна руху по бортах і водіях) -->
-                <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
-                    <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                            <i data-lucide="award" class="w-4 h-4 text-amber-600"></i>
-                            <span>Рейтинг дотримання графіка (дисципліна руху екіпажів)</span>
-                        </h3>
-                        <span class="text-[11px] text-slate-500">За даними зафіксованих прибуття на зупинки</span>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead>
-                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
-                                    <th class="py-2 px-3 w-10 text-center">№</th>
-                                    <th class="py-2 px-3">Борт №</th>
-                                    <th class="py-2 px-3">Маршрут</th>
-                                    <th class="py-2 px-3">Водій</th>
-                                    <th class="py-2 px-3 text-center">Зупинок</th>
-                                    <th class="py-2 px-3 text-center text-slate-700">Вчасно</th>
-                                    <th class="py-2 px-3 text-center text-amber-700">Запізнення (+1..+3)</th>
-                                    <th class="py-2 px-3 text-center text-emerald-700">Нагін (-1..-2)</th>
-                                    <th class="py-2 px-3 text-right">Дисципліна</th>
-                                </tr>
-                            </thead>
-                            <tbody id="discipline-rating-tbody" class="divide-y divide-slate-200"></tbody>
-                        </table>
-                        <div id="discipline-rating-empty" class="p-4 text-center text-xs text-slate-400">
-                            Дані для рейтингу з'являться після проходження зупинок у симуляції.
-                        </div>
-                    </div>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                            <th class="py-2.5 px-4">Час</th>
+                            <th class="py-2.5 px-4">Борт</th>
+                            <th class="py-2.5 px-4">Маршрут</th>
+                            <th class="py-2.5 px-4">Зупинка</th>
+                            <th class="py-2.5 px-4">За розкладом</th>
+                            <th class="py-2.5 px-4">Фактично</th>
+                            <th class="py-2.5 px-4">Відхилення</th>
+                            <th class="py-2.5 px-4">Карта</th>
+                        </tr>
+                    </thead>
+                    <tbody id="arrivals-table-body" class="divide-y divide-slate-200"></tbody>
+                </table>
+                <div id="arrivals-empty-state" class="p-8 text-center text-xs text-slate-500">
+                    Записів про прибуття на зупинки поки немає. Запустіть рух на Карті Житомира або Своїй карті.
                 </div>
+            </div>
+        </div>
 
-                <div id="arrivals-feed-list" class="space-y-2 max-h-[540px] overflow-y-auto"></div>
-                <div id="arrivals-empty-state" class="hidden py-10 text-center text-sm text-slate-400">
-                    Повідомлень про прибуття на зупинки ще немає. Запустіть симуляцію на «Карті Житомира» або «Своїй карті» та додайте час (наприклад, 12:30) до зупинок маршруту.
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-3">
+            <h3 class="text-sm font-bold text-slate-900">Рейтинг дотримання графіка (Дисципліна руху)</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                            <th class="py-2.5 px-4 text-center w-12">№</th>
+                            <th class="py-2.5 px-4">Борт</th>
+                            <th class="py-2.5 px-4">Маршрут</th>
+                            <th class="py-2.5 px-4">Водій</th>
+                            <th class="py-2.5 px-4 text-center">Зупинок</th>
+                            <th class="py-2.5 px-4 text-center">Вчасно</th>
+                            <th class="py-2.5 px-4 text-center">Запізнення</th>
+                            <th class="py-2.5 px-4 text-center">Нагін</th>
+                            <th class="py-2.5 px-4 text-center">Пунктуальність</th>
+                        </tr>
+                    </thead>
+                    <tbody id="punctuality-rating-tbody" class="divide-y divide-slate-200"></tbody>
+                </table>
+                <div id="punctuality-rating-empty" class="p-6 text-center text-xs text-slate-500">
+                    Рейтинг сформується автоматично після перших відміток проходження зупинок.
                 </div>
             </div>
         </div>
     </section>
 
     <!-- ===================================================================== -->
-    <!-- РОЗДІЛ 1.9: ВІКА КОЛИ ХЄСИ (ПОВІДОМЛЕННЯ ПРО ПОДІЇ ТА РУХ ТЗ)       -->
+    <!-- РОЗДІЛ 3: ВІКА КОЛИ ХЄСИ (ПОВІДОМЛЕННЯ ПІДПРИЄМСТВА)                  -->
     <!-- ===================================================================== -->
-    <section id="section-alerts" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 no-print">
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-            <div class="px-6 py-4 bg-[#0b132b] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-rose-600 flex items-center justify-center shrink-0">
-                        <i data-lucide="bell-ring" class="w-5 h-5 text-white"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-base font-bold">Віка коли хєси — Сповіщення про рухомий склад</h2>
-                        <p class="text-xs text-slate-400">Автоматичні повідомлення про прибуття нового ТЗ, ремонт, резерв або списання</p>
-                    </div>
+    <section id="section-alerts" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 no-print">
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Віка коли хєси — Події підприємства</h2>
+                    <p class="text-xs text-slate-500">Сповіщення про прибуття нових ТЗ, ремонт, списання, резерв та позаштатні події</p>
                 </div>
-
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="markAllAlertsRead()"
-                        class="px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl transition-colors">
-                        Позначити прочитаними
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="markAllAlertsRead()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold">
+                        Прочитати все
                     </button>
-                    <button type="button" onclick="clearAlertsFeed()"
-                        class="px-3 py-1.5 text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/30 rounded-xl transition-colors">
+                    <button type="button" data-perm-edit="dispatch" onclick="clearAlertsFeed()" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-xl text-xs font-semibold">
                         Очистити журнал
                     </button>
                 </div>
             </div>
 
-            <div class="p-6 space-y-4">
-                <!-- Швидка ручна відправка повідомлення/хєсу -->
-                <form id="custom-alert-form" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-                    <div class="sm:col-span-3">
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Тип події</label>
-                        <select id="custom-alert-type" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800">
-                            <option value="repair">🔧 Поставили на ремонт</option>
-                            <option value="arrival">🚌 Прибув новий ТЗ</option>
-                            <option value="writeoff">📋 Списання ТЗ</option>
-                            <option value="reserve">🟡 Переведено в резерв</option>
-                            <option value="custom">🚨 Інший хєс / тривога</option>
-                        </select>
-                    </div>
-                    <div class="sm:col-span-3">
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Борт. номер</label>
-                        <input type="text" id="custom-alert-board" placeholder="Напр. 105"
-                            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono font-bold text-xs text-slate-900">
-                    </div>
-                    <div class="sm:col-span-4">
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Текст повідомлення</label>
-                        <input type="text" id="custom-alert-msg" required placeholder="Опишіть подію або хєс..."
-                            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <button type="submit" class="w-full py-2 px-3 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs rounded-xl transition-colors">
-                            Надіслати
-                        </button>
-                    </div>
-                </form>
-
-                <!-- Фільтр подій -->
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex flex-wrap gap-1.5" id="alert-filter-pills">
-                        <button type="button" data-alert-filter="all" onclick="setAlertFilter('all')"
-                            class="alert-filter-btn px-3 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white">Усі</button>
-                        <button type="button" data-alert-filter="arrival" onclick="setAlertFilter('arrival')"
-                            class="alert-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Нові ТЗ</button>
-                        <button type="button" data-alert-filter="repair" onclick="setAlertFilter('repair')"
-                            class="alert-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Ремонт</button>
-                        <button type="button" data-alert-filter="writeoff" onclick="setAlertFilter('writeoff')"
-                            class="alert-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Списання</button>
-                    </div>
-                    <span class="text-xs text-slate-500">Всього сповіщень: <strong id="alerts-total-count" class="font-mono text-slate-800">0</strong></span>
+            <form id="custom-alert-form" data-perm-edit="dispatch" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <div class="sm:col-span-3">
+                    <select id="custom-alert-type" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold">
+                        <option value="custom">Подія / Хєс</option>
+                        <option value="arrival">Прибуття ТЗ</option>
+                        <option value="repair">Постановка на ремонт</option>
+                        <option value="writeoff">Списання ТЗ</option>
+                        <option value="reserve">Резерв</option>
+                    </select>
                 </div>
-
-                <!-- Стрічка сповіщень -->
-                <div id="alerts-feed-list" class="space-y-2.5"></div>
-                <div id="alerts-empty-state" class="hidden py-10 text-center text-sm text-slate-400">
-                    Повідомлень поки немає. Додайте новий ТЗ, поставте машину на ремонт або спишіть її в Довідниках — сповіщення з'явиться тут автоматично.
+                <div class="sm:col-span-2">
+                    <input type="text" id="custom-alert-board" placeholder="Борт №" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono text-xs font-bold">
                 </div>
+                <div class="sm:col-span-5">
+                    <input type="text" id="custom-alert-msg" required placeholder="Текст повідомлення (напр. Прибув новий тролейбус або зрив лінії)..."
+                        class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs">
+                </div>
+                <div class="sm:col-span-2">
+                    <button type="submit" class="w-full py-2 px-3 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl">
+                        Надіслати
+                    </button>
+                </div>
+            </form>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-alert-filter="all" onclick="setAlertFilter('all')" class="alert-filter-btn px-3 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white">Усі (<span id="alerts-total-count">0</span>)</button>
+                <button type="button" data-alert-filter="arrival" onclick="setAlertFilter('arrival')" class="alert-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Нові ТЗ</button>
+                <button type="button" data-alert-filter="repair" onclick="setAlertFilter('repair')" class="alert-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Ремонт</button>
+                <button type="button" data-alert-filter="writeoff" onclick="setAlertFilter('writeoff')" class="alert-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Списання</button>
+                <button type="button" data-alert-filter="custom" onclick="setAlertFilter('custom')" class="alert-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">Інші події</button>
+            </div>
+
+            <div id="alerts-feed-list" class="space-y-2.5"></div>
+            <div id="alerts-empty-state" class="p-8 text-center text-xs text-slate-500">
+                Повідомлень поки немає. Вони з'являтимуться автоматично при змінах у парку ТЗ.
             </div>
         </div>
     </section>
 
     <!-- ===================================================================== -->
-    <!-- РОЗДІЛ 2: ДОВІДНИКИ (ТЗ, ВОДІЇ, МАРШРУТИ, ШАБЛОНИ РОЗКЛАДІВ)          -->
+    <!-- РОЗДІЛ 4: ДОВІДНИКИ (ТЗ, ВОДІЇ, МАРШРУТИ, ШАБЛОНИ)                    -->
     <!-- ===================================================================== -->
     <section id="section-fleet" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 no-print">
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-            <!-- Вкладки довідника -->
-            <div class="px-6 pt-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap gap-5 overflow-x-auto">
-                <button type="button" id="tab-btn-vehicles" onclick="switchCatalogTab('vehicles')"
-                    class="pb-3 text-sm font-bold border-b-2 border-blue-600 text-blue-600 flex items-center gap-2 whitespace-nowrap">
-                    <i data-lucide="bus" class="w-4 h-4"></i>
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-5">
+            <div class="flex flex-wrap gap-6 border-b border-slate-200">
+                <button type="button" id="tab-btn-vehicles" onclick="switchCatalogTab('vehicles')" class="pb-3 text-sm font-bold border-b-2 border-blue-600 text-blue-600 flex items-center gap-2 whitespace-nowrap">
                     <span>Рухомий склад (<span id="tab-vehicles-count">0</span>)</span>
                 </button>
-                <button type="button" id="tab-btn-drivers" onclick="switchCatalogTab('drivers')"
-                    class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
-                    <i data-lucide="users" class="w-4 h-4"></i>
+                <button type="button" id="tab-btn-drivers" onclick="switchCatalogTab('drivers')" class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
                     <span>Водії (<span id="tab-drivers-count">0</span>)</span>
                 </button>
-                <button type="button" id="tab-btn-routes" onclick="switchCatalogTab('routes')"
-                    class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
-                    <i data-lucide="route" class="w-4 h-4"></i>
+                <button type="button" id="tab-btn-routes" onclick="switchCatalogTab('routes')" class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
                     <span>Маршрути (<span id="tab-routes-count">0</span>)</span>
                 </button>
-                <button type="button" id="tab-btn-templates" onclick="switchCatalogTab('templates')"
-                    class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
-                    <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                <button type="button" id="tab-btn-templates" onclick="switchCatalogTab('templates')" class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
                     <span>Шаблони розкладів (<span id="tab-templates-count">0</span>)</span>
                 </button>
             </div>
 
-            <!-- Вкладка 1: Рухомий склад (ТЗ) -->
-            <div id="catalog-tab-vehicles" class="p-6 space-y-5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Спосіб додавання в парк:</span>
-                    <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
-                        <button type="button" id="fleet-mode-single-btn" onclick="switchFleetAddMode('single')"
-                            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-2xs transition-all">
-                            По одному ТЗ
-                        </button>
-                        <button type="button" id="fleet-mode-bulk-btn" onclick="switchFleetAddMode('bulk')"
-                            class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">
-                            Списком (кілька борт. номерів)
-                        </button>
+            <!-- Вкладка ТЗ -->
+            <div id="catalog-tab-vehicles" class="space-y-4">
+                <div data-perm-edit="fleet" class="space-y-3">
+                    <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+                        <button type="button" id="fleet-mode-single-btn" onclick="switchFleetAddMode('single')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-2xs">Одиночне додавання</button>
+                        <button type="button" id="fleet-mode-bulk-btn" onclick="switchFleetAddMode('bulk')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600">Масово списком</button>
                     </div>
-                </div>
-
-                <form id="fleet-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-xl border border-slate-200">
-                    <input type="hidden" id="fleet-edit-id">
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Борт. номер *</label>
-                        <input type="text" id="fleet-board" required placeholder="Напр. 102"
-                            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono font-bold text-sm">
-                    </div>
-                    <div class="sm:col-span-4">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Назва / Модель ТЗ *</label>
-                        <input type="text" id="fleet-model" required placeholder="Напр. АКСМ-321 або Škoda 14Tr"
-                            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Тип транспорту</label>
-                        <select id="fleet-type" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-sm">
-                            <option value="Автобус">Автобус</option>
+                    <form id="fleet-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                        <input type="hidden" id="fleet-edit-id">
+                        <input type="text" id="fleet-board" required placeholder="Борт № (напр. 102)" class="sm:col-span-2 px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono font-bold text-xs">
+                        <input type="text" id="fleet-model" required placeholder="Модель (напр. Škoda 14Tr)" class="sm:col-span-4 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs">
+                        <select id="fleet-type" class="sm:col-span-2 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs">
                             <option value="Тролейбус">Тролейбус</option>
+                            <option value="Автобус">Автобус</option>
                             <option value="Трамвай">Трамвай</option>
-                            <option value="Мікроавтобус">Мікроавтобус</option>
-                            <option value="Спецтехніка">Спецтехніка</option>
                         </select>
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Тех. стан</label>
-                        <select id="fleet-status" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-sm">
+                        <select id="fleet-status" class="sm:col-span-2 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold">
                             <option value="На ходу">На ходу</option>
                             <option value="Резерв">Резерв</option>
-                            <option value="В ремонті">В ремонті / ТО</option>
+                            <option value="В ремонті">В ремонті</option>
                         </select>
-                    </div>
-                    <div class="sm:col-span-2 flex gap-2">
-                        <button type="submit" id="fleet-submit-btn"
-                            class="flex-1 py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-1.5">
-                            <i data-lucide="plus" class="w-4 h-4"></i>
-                            <span>Додати</span>
-                        </button>
-                        <button type="button" id="fleet-cancel-edit-btn" onclick="resetFleetForm()"
-                            class="hidden py-2 px-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold rounded-xl">
-                            ✕
-                        </button>
-                    </div>
-                </form>
-
-                <form id="fleet-bulk-form" class="hidden space-y-3 bg-blue-50/50 p-4 rounded-xl border border-blue-200">
-                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
-                        <div class="md:col-span-6">
-                            <div class="flex items-center justify-between mb-1">
-                                <label for="fleet-bulk-boards" class="block text-xs font-semibold text-slate-700">
-                                    Впишіть усі потрібні борт. номери *
-                                </label>
-                                <span id="fleet-bulk-counter" class="text-[11px] font-mono font-bold text-blue-600">0 шт.</span>
-                            </div>
-                            <textarea id="fleet-bulk-boards" rows="3" required
-                                placeholder="Введіть номери через кому, пробіл або з нового рядка&#10;Наприклад: 101, 102, 103, 104, 105"
-                                class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono font-bold text-sm text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                        <div class="sm:col-span-2 flex gap-1.5">
+                            <button type="submit" id="fleet-submit-btn" class="flex-1 py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1">
+                                <i data-lucide="plus" class="w-4 h-4"></i><span>Додати</span>
+                            </button>
+                            <button type="button" id="fleet-cancel-edit-btn" onclick="resetFleetForm()" class="hidden px-2.5 py-2 bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">✕</button>
                         </div>
+                    </form>
 
-                        <div class="md:col-span-6 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                            <div class="sm:col-span-7">
-                                <label for="fleet-bulk-model" class="block text-xs font-semibold text-slate-700 mb-1">
-                                    Назва моделі для цих ТЗ *
-                                </label>
-                                <input type="text" id="fleet-bulk-model" required placeholder="Напр. АКСМ-321"
-                                    class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            </div>
-
-                            <div class="sm:col-span-5">
-                                <label for="fleet-bulk-type" class="block text-xs font-semibold text-slate-700 mb-1">
-                                    Тип транспорту
-                                </label>
-                                <select id="fleet-bulk-type" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm">
-                                    <option value="Автобус">Автобус</option>
-                                    <option value="Тролейбус">Тролейбус</option>
-                                    <option value="Трамвай">Трамвай</option>
-                                    <option value="Мікроавтобус">Мікроавтобус</option>
-                                    <option value="Спецтехніка">Спецтехніка</option>
-                                </select>
-                            </div>
-
-                            <div class="sm:col-span-12 flex justify-end pt-1">
-                                <button type="submit"
-                                    class="w-full sm:w-auto py-2 px-5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-2 shadow-2xs">
-                                    <i data-lucide="list-plus" class="w-4 h-4"></i>
-                                    <span>Додати всі борт. номери</span>
-                                </button>
-                            </div>
+                    <form id="fleet-bulk-form" class="hidden space-y-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                        <div class="flex justify-between text-xs">
+                            <span class="font-semibold text-slate-700">Введіть бортові номери через пробіл або кому:</span>
+                            <span id="fleet-bulk-counter" class="font-mono font-bold text-blue-600">0 шт.</span>
                         </div>
-                    </div>
-                </form>
+                        <textarea id="fleet-bulk-boards" rows="2" placeholder="101, 102, 103, 104..." class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-mono text-xs"></textarea>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <input type="text" id="fleet-bulk-model" required placeholder="Модель (напр. АКСМ-321)" class="px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs">
+                            <select id="fleet-bulk-type" class="px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs">
+                                <option value="Тролейбус">Тролейбус</option>
+                                <option value="Автобус">Автобус</option>
+                                <option value="Трамвай">Трамвай</option>
+                            </select>
+                            <button type="submit" class="py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl">Додати списком</button>
+                        </div>
+                    </form>
+                </div>
 
-                <div class="border border-slate-200 rounded-xl overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-sm">
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse text-xs">
                         <thead>
-                            <tr class="bg-slate-100 border-b border-slate-200 text-xs font-bold uppercase text-slate-600">
-                                <th class="py-2.5 px-4 w-12 text-center">№</th>
-                                <th class="py-2.5 px-4">Борт. номер</th>
-                                <th class="py-2.5 px-4">Модель / Назва ТЗ</th>
+                            <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                                <th class="py-2.5 px-4 text-center w-12">№</th>
+                                <th class="py-2.5 px-4">Борт №</th>
+                                <th class="py-2.5 px-4">Модель</th>
                                 <th class="py-2.5 px-4">Тип</th>
-                                <th class="py-2.5 px-4">Тех. стан</th>
+                                <th class="py-2.5 px-4">Статус</th>
                                 <th class="py-2.5 px-4">Закріплені водії</th>
-                                <th class="py-2.5 px-4 text-right w-28">Дії</th>
+                                <th class="py-2.5 px-4 text-right w-24">Дії</th>
                             </tr>
                         </thead>
                         <tbody id="fleet-table-body" class="divide-y divide-slate-200"></tbody>
                     </table>
-                    <div id="fleet-empty-state" class="p-8 text-center text-sm text-slate-500">
-                        У довіднику ще немає транспортних засобів. Додайте їх у формі вище.
-                    </div>
+                    <div id="fleet-empty-state" class="p-6 text-center text-xs text-slate-500">Рухомий склад ще не додано.</div>
                 </div>
             </div>
 
-            <!-- Вкладка 2: Водії -->
-            <div id="catalog-tab-drivers" class="hidden p-6 space-y-5">
-                <form id="driver-catalog-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-xl border border-slate-200">
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Табельний №</label>
-                        <input type="text" id="driver-tab-num" placeholder="Напр. 412"
-                            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono font-bold text-sm">
-                    </div>
-                    <div class="sm:col-span-4">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">ПІБ водія *</label>
-                        <input type="text" id="driver-name" required placeholder="Напр. Коваленко І.П."
-                            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Закріплений борт №</label>
-                        <input type="text" id="driver-board" placeholder="Напр. 102"
-                            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono font-bold text-sm">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Основна зміна</label>
-                        <select id="driver-shift" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-sm">
-                            <option value="">Будь-яка</option>
-                            <option value="1 зміна">1 зміна</option>
-                            <option value="2 зміна">2 зміна</option>
-                            <option value="Денний">Денний</option>
-                        </select>
-                    </div>
-                    <div class="sm:col-span-2">
-                        <button type="submit"
-                            class="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-1.5">
-                            <i data-lucide="user-plus" class="w-4 h-4"></i>
-                            <span>Додати</span>
-                        </button>
-                    </div>
+            <!-- Вкладка Водії -->
+            <div id="catalog-tab-drivers" class="hidden space-y-4">
+                <form id="driver-catalog-form" data-perm-edit="fleet" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <input type="text" id="driver-tab-num" placeholder="Таб. №" class="sm:col-span-2 px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono text-xs">
+                    <input type="text" id="driver-name" required placeholder="ПІБ водія *" class="sm:col-span-4 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs">
+                    <input type="text" id="driver-board" placeholder="Борт №" class="sm:col-span-2 px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono text-xs">
+                    <select id="driver-shift" class="sm:col-span-2 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs">
+                        <option value="Будь-яка">Будь-яка зміна</option>
+                        <option value="1 зміна">1 зміна</option>
+                        <option value="2 зміна">2 зміна</option>
+                    </select>
+                    <button type="submit" class="sm:col-span-2 py-2 px-3 bg-blue-600 text-white font-bold text-xs rounded-xl">+ Додати</button>
                 </form>
-
-                <div class="border border-slate-200 rounded-xl overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-sm">
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse text-xs">
                         <thead>
-                            <tr class="bg-slate-100 border-b border-slate-200 text-xs font-bold uppercase text-slate-600">
-                                <th class="py-2.5 px-4 w-12 text-center">№</th>
+                            <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                                <th class="py-2.5 px-4 text-center w-12">№</th>
                                 <th class="py-2.5 px-4">Таб. №</th>
-                                <th class="py-2.5 px-4">ПІБ водія</th>
-                                <th class="py-2.5 px-4">Закріплений борт №</th>
+                                <th class="py-2.5 px-4">ПІБ</th>
+                                <th class="py-2.5 px-4">Борт №</th>
                                 <th class="py-2.5 px-4">Зміна</th>
-                                <th class="py-2.5 px-4 text-right w-20">Дії</th>
+                                <th class="py-2.5 px-4 text-right w-16"></th>
                             </tr>
                         </thead>
                         <tbody id="driver-catalog-body" class="divide-y divide-slate-200"></tbody>
                     </table>
-                    <div id="driver-catalog-empty" class="p-8 text-center text-sm text-slate-500">
-                        Список водіїв порожній. Додайте водіїв, щоб вони автоматично підставлялися при виборі борту.
-                    </div>
+                    <div id="driver-catalog-empty" class="p-6 text-center text-xs text-slate-500">Список водіїв порожній.</div>
                 </div>
             </div>
 
-            <!-- Вкладка 3: Маршрути -->
-            <div id="catalog-tab-routes" class="hidden p-6 space-y-5">
-                <form id="route-catalog-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-xl border border-slate-200">
-                    <div class="sm:col-span-3">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Номер / назва маршруту *</label>
-                        <input type="text" id="cat-route-num" required placeholder="Напр. 1 або 4А"
-                            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold text-sm">
-                    </div>
-                    <div class="sm:col-span-7">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Напрямок руху (кінцеві зупинки)</label>
-                        <input type="text" id="cat-route-desc" placeholder="Напр. Залізничний вокзал — Корбутівка"
-                            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <button type="submit"
-                            class="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-1.5">
-                            <i data-lucide="plus" class="w-4 h-4"></i>
-                            <span>Додати</span>
-                        </button>
-                    </div>
+            <!-- Вкладка Маршрути -->
+            <div id="catalog-tab-routes" class="hidden space-y-4">
+                <form id="route-catalog-form" data-perm-edit="fleet" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <input type="text" id="cat-route-num" required placeholder="№ маршруту (напр. 1)" class="sm:col-span-3 px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold text-xs">
+                    <input type="text" id="cat-route-desc" placeholder="Напрямок (Вокзал — Корбутівка)" class="sm:col-span-7 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs">
+                    <button type="submit" class="sm:col-span-2 py-2 px-3 bg-blue-600 text-white font-bold text-xs rounded-xl">+ Додати</button>
                 </form>
-
-                <div class="border border-slate-200 rounded-xl overflow-hidden">
-                    <table class="w-full text-left border-collapse text-sm">
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse text-xs">
                         <thead>
-                            <tr class="bg-slate-100 border-b border-slate-200 text-xs font-bold uppercase text-slate-600">
-                                <th class="py-2.5 px-4 w-12 text-center">№</th>
+                            <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                                <th class="py-2.5 px-4 text-center w-12">№</th>
                                 <th class="py-2.5 px-4">Маршрут</th>
-                                <th class="py-2.5 px-4">Напрямок / Опис</th>
-                                <th class="py-2.5 px-4 text-right w-20">Дії</th>
+                                <th class="py-2.5 px-4">Опис</th>
+                                <th class="py-2.5 px-4 text-right w-16"></th>
                             </tr>
                         </thead>
                         <tbody id="route-catalog-body" class="divide-y divide-slate-200"></tbody>
                     </table>
-                    <div id="route-catalog-empty" class="p-8 text-center text-sm text-slate-500">
-                        Список маршрутів порожній. Додайте ваші маршрути вище.
-                    </div>
+                    <div id="route-catalog-empty" class="p-6 text-center text-xs text-slate-500">Маршрути ще не додано.</div>
                 </div>
             </div>
 
-            <!-- Вкладка 4: Шаблони розкладів -->
-            <div id="catalog-tab-templates" class="hidden p-6 space-y-5">
-                <form id="template-catalog-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-slate-50 p-4 rounded-xl border border-slate-200">
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Маршрут *</label>
-                        <input type="text" id="tpl-route" required list="route-suggestions" placeholder="Напр. 1"
-                            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold text-sm">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Графік *</label>
-                        <input type="text" id="tpl-schedule" required placeholder="1"
-                            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono font-bold text-sm">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Зміна *</label>
-                        <select id="tpl-shift" class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-sm">
-                            <option value="1 зміна">1 зміна</option>
-                            <option value="2 зміна">2 зміна</option>
-                            <option value="Денний">Денний</option>
-                            <option value="Розривний">Розривний</option>
-                        </select>
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Виїзд (ГГ:ХХ) *</label>
-                        <input type="text" id="tpl-time-out" required maxlength="5" placeholder="06:15"
-                            class="time-mask-input w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono font-bold text-sm text-center">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Заїзд (ГГ:ХХ) *</label>
-                        <input type="text" id="tpl-time-in" required maxlength="5" placeholder="15:30"
-                            class="time-mask-input w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono font-bold text-sm text-center">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <button type="submit"
-                            class="w-full py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-1.5">
-                            <i data-lucide="plus" class="w-4 h-4"></i>
-                            <span>Зберегти</span>
-                        </button>
-                    </div>
+            <!-- Вкладка Шаблони -->
+            <div id="catalog-tab-templates" class="hidden space-y-4">
+                <form id="template-catalog-form" data-perm-edit="fleet" class="grid grid-cols-2 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <input type="text" id="tpl-route" required placeholder="Маршрут" class="sm:col-span-2 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold">
+                    <input type="text" id="tpl-schedule" required placeholder="Графік" class="sm:col-span-2 px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono text-xs">
+                    <select id="tpl-shift" class="sm:col-span-2 px-2 py-2 bg-white border border-slate-300 rounded-xl text-xs">
+                        <option value="1 зміна">1 зміна</option>
+                        <option value="2 зміна">2 зміна</option>
+                        <option value="Денний">Денний</option>
+                    </select>
+                    <input type="text" id="tpl-time-out" maxlength="5" placeholder="Виїзд 06:00" class="time-mask-input sm:col-span-2 px-2 py-2 bg-white border border-slate-300 rounded-xl font-mono text-xs text-center">
+                    <input type="text" id="tpl-time-in" maxlength="5" placeholder="Заїзд 15:00" class="time-mask-input sm:col-span-2 px-2 py-2 bg-white border border-slate-300 rounded-xl font-mono text-xs text-center">
+                    <button type="submit" class="sm:col-span-2 py-2 px-3 bg-blue-600 text-white font-bold text-xs rounded-xl">+ Шаблон</button>
                 </form>
-
-                <div class="border border-slate-200 rounded-xl overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-sm">
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse text-xs">
                         <thead>
-                            <tr class="bg-slate-100 border-b border-slate-200 text-xs font-bold uppercase text-slate-600">
+                            <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
                                 <th class="py-2.5 px-4">Маршрут</th>
                                 <th class="py-2.5 px-4">Графік</th>
                                 <th class="py-2.5 px-4">Зміна</th>
-                                <th class="py-2.5 px-4">Час роботи</th>
+                                <th class="py-2.5 px-4">Виїзд — Заїзд</th>
                                 <th class="py-2.5 px-4">Тривалість</th>
-                                <th class="py-2.5 px-4 text-right w-20">Дії</th>
+                                <th class="py-2.5 px-4 text-right w-16"></th>
                             </tr>
                         </thead>
                         <tbody id="template-catalog-body" class="divide-y divide-slate-200"></tbody>
                     </table>
-                    <div id="template-catalog-empty" class="p-8 text-center text-sm text-slate-500">
-                        Шаблонів розкладів ще немає. Додайте типові виїзди/заїзди для автоматичної підстановки.
-                    </div>
+                    <div id="template-catalog-empty" class="p-6 text-center text-xs text-slate-500">Шаблонів розкладів поки немає.</div>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- ===================================================================== -->
-    <!-- РОЗДІЛ 3: БАЗА / НАЛАШТУВАННЯ                                         -->
+    <!-- РОЗДІЛ 5: БАЗА / НАЛАШТУВАННЯ ТА КЕРУВАННЯ ПРАВАМИ ВІДВІДУВАЧІВ       -->
     <!-- ===================================================================== -->
-    <section id="section-settings" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 no-print">
+    <section id="section-settings" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 no-print">
 
-        <!-- Картка 1: Реквізити підприємства та диспетчера -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-            <div class="px-6 py-4 bg-[#0b132b] text-white flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shrink-0">
-                    <i data-lucide="building-2" class="w-5 h-5 text-white"></i>
-                </div>
+        <!-- ПАНЕЛЬ РЕДАКТОРА: Керування правами доступу відвідувачів -->
+        <div id="editor-permissions-panel" class="hidden bg-white rounded-2xl border border-blue-200 shadow-xs p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
                 <div>
-                    <h2 class="text-base font-bold">Реквізити підприємства та диспетчера</h2>
-                    <p class="text-xs text-slate-400">Автоматично підставляються у шапку та підпис друкованої відомості А4</p>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold uppercase">Тільки для Редактора</span>
+                        <h2 class="text-base font-bold text-slate-900">Керування доступом відвідувачів</h2>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Надавайте або обмежуйте відвідувачам доступ до перегляду чи редагування нарядів, Карти Житомира та Своєї карти</p>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                    <span class="text-slate-500">Код реєстрації Редактора:</span>
+                    <strong id="editor-invite-code-display" class="font-mono font-bold text-blue-700 select-all"></strong>
+                    <button type="button" onclick="copyEditorInviteCode()" class="text-blue-600 hover:underline font-semibold ml-1">Копіювати</button>
                 </div>
             </div>
 
-            <form id="settings-requisites-form" class="p-6 space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-100 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-600">
+                            <th class="py-2.5 px-3">Користувач</th>
+                            <th class="py-2.5 px-3">Роль</th>
+                            <th class="py-2.5 px-2 text-center" title="Перегляд сформованих нарядів">Наряди (перегляд)</th>
+                            <th class="py-2.5 px-2 text-center" title="Додавання та зміна нарядів">Наряди (редагув.)</th>
+                            <th class="py-2.5 px-2 text-center" title="Перегляд Карти Житомира">Карта Житомира (перегл.)</th>
+                            <th class="py-2.5 px-2 text-center" title="Редагування Карти Житомира">Карта Житомира (редаг.)</th>
+                            <th class="py-2.5 px-2 text-center" title="Перегляд Своєї карти">Своя карта (перегл.)</th>
+                            <th class="py-2.5 px-2 text-center" title="Малювання та редагування Своєї карти">Своя карта (редаг.)</th>
+                            <th class="py-2.5 px-2 text-center">Прибуття / Віка</th>
+                            <th class="py-2.5 px-3 text-right">Ключ / Дії</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-permissions-tbody" class="divide-y divide-slate-200"></tbody>
+                </table>
+                <div id="users-permissions-empty" class="hidden p-6 text-center text-xs text-slate-500">
+                    Зареєстрованих відвідувачів поки немає. Коли відвідувач створить акаунт, він з'явиться у цій таблиці.
+                </div>
+            </div>
+        </div>
+
+        <!-- Вхід з іншого пристрою та синхронізація -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Вхід з іншого пристрою (телефон / ПК)</h3>
+                    <p class="text-xs text-slate-500">Якщо хмарна синхронізація активна — акаунти підтягуються автоматично. Для автономного режиму скопіюйте ключ акаунту або спільний файл бази.</p>
+                </div>
+                <button type="button" onclick="copyCurrentAccountTransferKey()"
+                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                    <span>Скопіювати мій ключ входу</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Реквізити підприємства та резервна копія -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
+                <h3 class="text-sm font-bold text-slate-900">Реквізити підприємства (для друку А4)</h3>
+                <form id="settings-requisites-form" class="space-y-3">
                     <div>
-                        <label for="req-company-name" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                            Назва підприємства / депо / АТП
-                        </label>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Назва підприємства / депо</label>
                         <input type="text" id="req-company-name" placeholder="Напр. КП «Житомирське ТТУ»"
-                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs">
                     </div>
                     <div>
-                        <label for="req-dispatcher-name" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                            ПІБ чергового диспетчера за замовчуванням
-                        </label>
-                        <input type="text" id="req-dispatcher-name" placeholder="Напр. Іваненко О.М."
-                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">ПІБ чергового диспетчера</label>
+                        <input type="text" id="req-dispatcher-name" placeholder="Прізвище І.Б."
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs">
                     </div>
-                </div>
-
-                <div class="flex justify-end pt-1">
-                    <button type="submit"
-                        class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-2xs transition-colors flex items-center gap-2">
-                        <i data-lucide="save" class="w-4 h-4"></i>
-                        <span>Зберегти реквізити</span>
+                    <button type="submit" data-perm-edit="dispatch" class="px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl">
+                        Зберегти реквізити
                     </button>
-                </div>
-            </form>
-        </div>
-
-        <!-- Картка 2: Резервне копіювання та перенесення бази даних -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-            <div class="px-6 py-4 bg-[#0b132b] text-white flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center shrink-0">
-                    <i data-lucide="database-backup" class="w-5 h-5 text-white"></i>
-                </div>
-                <div>
-                    <h2 class="text-base font-bold">Резервне копіювання та перенесення бази даних</h2>
-                    <p class="text-xs text-slate-400">Збереження всіх нарядів, довідників ТЗ, мапи маршрутів Житомира та водіїв у єдиний файл .json</p>
-                </div>
+                </form>
             </div>
 
-            <div class="p-6 space-y-5">
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center">
-                    <div>
-                        <p class="text-xs font-semibold text-slate-500">Днів у базі</p>
-                        <p id="db-stat-days" class="text-2xl font-mono font-bold text-slate-900 mt-1">0</p>
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
+                <h3 class="text-sm font-bold text-slate-900">База даних (Експорт / Імпорт .json)</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                    <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                        <div class="text-[11px] text-slate-500">Днів наряду</div>
+                        <div id="db-stat-days" class="font-mono font-bold text-base text-slate-900">0</div>
                     </div>
-                    <div>
-                        <p class="text-xs font-semibold text-slate-500">Одиниць ТЗ у парку</p>
-                        <p id="db-stat-vehicles" class="text-2xl font-mono font-bold text-blue-600 mt-1">0</p>
+                    <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                        <div class="text-[11px] text-slate-500">Одиниць ТЗ</div>
+                        <div id="db-stat-vehicles" class="font-mono font-bold text-base text-slate-900">0</div>
                     </div>
-                    <div>
-                        <p class="text-xs font-semibold text-slate-500">Маршрутів</p>
-                        <p id="db-stat-routes" class="text-2xl font-mono font-bold text-emerald-600 mt-1">0</p>
+                    <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                        <div class="text-[11px] text-slate-500">Маршрутів</div>
+                        <div id="db-stat-routes" class="font-mono font-bold text-base text-slate-900">0</div>
                     </div>
-                    <div>
-                        <p class="text-xs font-semibold text-slate-500">Схем на карті</p>
-                        <p id="db-stat-map-routes" class="text-2xl font-mono font-bold text-indigo-600 mt-1">0</p>
+                    <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                        <div class="text-[11px] text-slate-500">Схем карт</div>
+                        <div id="db-stat-map-routes" class="font-mono font-bold text-base text-slate-900">0</div>
                     </div>
                 </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="border border-slate-200 rounded-2xl p-5 flex flex-col justify-between space-y-4">
-                        <div>
-                            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                                <i data-lucide="cloud-download" class="w-4 h-4 text-emerald-600"></i>
-                                <span>Створити резервну копію (.json)</span>
-                            </h3>
-                            <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                                Завантажує повну копію бази даних на пристрій (ТЗ, водії, маршрути, схеми на карті Житомира та наряди).
-                            </p>
-                        </div>
-                        <button type="button" onclick="exportDatabaseJSON()"
-                            class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-2">
-                            <i data-lucide="download" class="w-4 h-4"></i>
-                            <span>Зберегти базу (.json)</span>
-                        </button>
-                    </div>
-
-                    <div class="border border-slate-200 rounded-2xl p-5 flex flex-col justify-between space-y-4">
-                        <div>
-                            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                                <i data-lucide="cloud-upload" class="w-4 h-4 text-blue-600"></i>
-                                <span>Відновити базу з файлу (.json)</span>
-                            </h3>
-                            <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                                Оберіть раніше збережений файл резервної копії <code class="font-mono text-slate-700">.json</code>, щоб завантажити всі ТЗ, схеми карти та наряди.
-                            </p>
-                        </div>
-                        <label class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer">
-                            <i data-lucide="folder-open" class="w-4 h-4"></i>
-                            <span>Завантажити файл .json</span>
-                            <input type="file" accept=".json,application/json" class="hidden" onchange="importDatabaseJSON(event)">
-                        </label>
-                    </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="exportDatabaseJSON()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl">
+                        Зберегти всю базу (.json)
+                    </button>
+                    <label data-perm-edit="dispatch" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold rounded-xl cursor-pointer">
+                        Завантажити з файлу (.json)
+                        <input type="file" accept=".json,application/json" class="hidden" onchange="importDatabaseJSON(event)">
+                    </label>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- ФУТЕР -->
-    <footer class="bg-white border-t border-slate-200 py-3 px-4 sm:px-6 lg:px-8 text-xs text-slate-400 no-print mt-auto">
-        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
-            <span>Диспетчерська АРМ • Дані автоматично зберігаються у браузері</span>
-            <span id="live-clock" class="font-mono text-slate-500 font-semibold"></span>
-        </div>
-    </footer>
-
     <!-- ===================================================================== -->
-    <!-- МОДАЛЬНЕ ВІКНО: АВТО-ГЕНЕРАЦІЯ НАРЯДУ (КОНСТРУКТОР МАРШРУТІВ)         -->
+    <!-- МОДАЛЬНЕ ВІКНО: АВТО-ГЕНЕРАЦІЯ НАРЯДУ                                 -->
     <!-- ===================================================================== -->
     <div id="auto-dispatch-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full overflow-hidden flex flex-col max-h-[92vh]">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full overflow-hidden flex flex-col max-h-[90vh]">
             <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center">
-                        <i data-lucide="wand-2" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-base font-bold">Авто-генерація наряду на <span id="auto-target-date" class="font-mono text-amber-300"></span></h3>
-                        <p class="text-xs text-slate-400">Вкажіть маршрути, кількість графіків та кількість ТЗ на кожному маршруті</p>
-                    </div>
+                <div>
+                    <h3 class="text-base font-bold">Авто-генерація наряду на <span id="auto-target-date"></span></h3>
+                    <p class="text-xs text-slate-400">Автоматичний розподіл ТЗ по маршрутах, графіках та змінах</p>
                 </div>
-                <button type="button" onclick="closeAutoDispatchModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg">
+                <button type="button" onclick="closeAutoDispatchModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-
-            <div class="p-6 overflow-y-auto space-y-5">
-                <div id="auto-fleet-status-box" class="p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="flex items-center gap-2.5">
-                        <i data-lucide="info" class="w-5 h-5 shrink-0"></i>
-                        <div>
-                            <p id="auto-fleet-status-title" class="text-sm font-bold"></p>
-                            <p id="auto-fleet-status-desc" class="text-xs opacity-90"></p>
-                        </div>
-                    </div>
-                    <button type="button" onclick="closeAutoDispatchModal(); switchMainSection('fleet');"
-                        class="px-3 py-1.5 bg-white/90 hover:bg-white text-slate-900 font-semibold text-xs rounded-lg border border-slate-300 shrink-0">
-                        Відкрити Довідники
-                    </button>
+            <div class="p-5 overflow-y-auto space-y-4 text-xs">
+                <div id="auto-fleet-status-box" class="p-3.5 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900">
+                    <div id="auto-fleet-status-title" class="font-bold"></div>
+                    <div id="auto-fleet-status-desc" class="text-[11px] opacity-80"></div>
                 </div>
 
-                <div>
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <label class="text-xs font-bold uppercase tracking-wider text-slate-700">1. Маршрути, графіки та кількість ТЗ</label>
-                        <button type="button" onclick="addAutoRouteRule()"
-                            class="px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center gap-1">
-                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                            <span>+ Додати маршрут до генерації</span>
-                        </button>
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-800">Розподіл по маршрутах:</span>
+                        <button type="button" onclick="addAutoRouteRule()" class="px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg font-bold">+ Маршрут</button>
                     </div>
-
-                    <div class="border border-slate-200 rounded-xl overflow-x-auto">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead>
-                                <tr class="bg-slate-100 border-b border-slate-200 text-slate-600 font-bold uppercase">
-                                    <th class="py-2.5 px-3">Маршрут *</th>
-                                    <th class="py-2.5 px-3 w-32">К-сть графіків</th>
-                                    <th class="py-2.5 px-3 w-32">ТЗ на маршруті</th>
-                                    <th class="py-2.5 px-3 w-44">Режим змін</th>
-                                    <th class="py-2.5 px-2 w-10 text-center"></th>
-                                </tr>
-                            </thead>
-                            <tbody id="auto-scheme-tbody" class="divide-y divide-slate-200"></tbody>
-                            <tfoot class="bg-slate-50 border-t border-slate-200 font-bold text-slate-700">
-                                <tr>
-                                    <td class="py-2 px-3">Разом по плану:</td>
-                                    <td class="py-2 px-3 font-mono text-slate-900"><span id="auto-total-schedules">0</span> гр.</td>
-                                    <td class="py-2 px-3 font-mono text-blue-700"><span id="auto-total-vehicles">0</span> ТЗ</td>
-                                    <td colspan="2" class="py-2 px-3 text-right text-[11px] font-normal text-slate-500">
-                                        Записів у наряді: <strong id="auto-total-rows" class="font-mono text-slate-800">0</strong>
-                                    </td>
-                                </tr>
-                            </tfoot>
-                        </table>
+                    <table class="w-full text-left border-collapse border border-slate-200 rounded-xl overflow-hidden">
+                        <thead>
+                            <tr class="bg-slate-100 text-[10px] font-bold uppercase text-slate-600">
+                                <th class="py-2 px-3">Маршрут</th>
+                                <th class="py-2 px-3 text-center">Графіків</th>
+                                <th class="py-2 px-3 text-center">Машин</th>
+                                <th class="py-2 px-3">Зміни</th>
+                                <th class="py-2 px-2 w-8"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="auto-scheme-tbody" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                    <div class="flex gap-4 text-[11px] text-slate-600 font-semibold">
+                        <span>Графіків: <strong id="auto-total-schedules">0</strong></span>
+                        <span>Машин: <strong id="auto-total-vehicles">0</strong></span>
+                        <span>Рядків у наряді: <strong id="auto-total-rows">0</strong></span>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold uppercase tracking-wider text-slate-700">2. Час виїзду та заїзду</span>
-                            <label class="flex items-center gap-1.5 text-xs font-semibold text-blue-700 cursor-pointer">
-                                <input type="checkbox" id="auto-gen-times" checked onchange="toggleAutoTimeSettings()" class="rounded text-blue-600">
-                                <span>Рахувати час</span>
-                            </label>
-                        </div>
-
-                        <div id="auto-time-settings-fields" class="grid grid-cols-3 gap-2">
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Перший виїзд</label>
-                                <input type="text" id="auto-start-time" value="06:00" maxlength="5"
-                                    class="time-mask-input w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono font-bold text-xs text-center">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Інтервал (хв)</label>
-                                <input type="number" id="auto-interval-mins" value="15" min="1" max="120"
-                                    class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono font-bold text-xs text-center">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Зміна (год)</label>
-                                <input type="number" id="auto-duration-hours" value="9" min="2" max="18" step="0.5"
-                                    class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono font-bold text-xs text-center">
-                            </div>
-                        </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Початок виїзду</label>
+                        <input type="text" id="auto-start-time" value="06:00" maxlength="5" class="time-mask-input w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono font-bold text-center">
                     </div>
-
-                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5">
-                        <span class="block text-xs font-bold uppercase tracking-wider text-slate-700">3. Параметри підбору ТЗ</span>
-                        <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                            <input type="checkbox" id="auto-unique-vehicles" checked class="rounded text-blue-600">
-                            <span>Не ставити один і той самий борт на різні маршрути</span>
-                        </label>
-                        <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                            <input type="checkbox" id="auto-assign-drivers" checked class="rounded text-blue-600">
-                            <span>Підставляти закріплених водіїв із Довідника</span>
-                        </label>
-                        <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                            <input type="checkbox" id="auto-use-templates" checked class="rounded text-blue-600">
-                            <span>Брати час виїзду/заїзду із Шаблонів розкладів (якщо є)</span>
-                        </label>
-                        <div class="flex flex-wrap gap-4 pt-1">
-                            <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-800 cursor-pointer">
-                                <input type="radio" name="auto-mode" value="replace" checked class="text-blue-600">
-                                <span>Замінити поточний наряд</span>
-                            </label>
-                            <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-800 cursor-pointer">
-                                <input type="radio" name="auto-mode" value="append" class="text-blue-600">
-                                <span>Додати до існуючого</span>
-                            </label>
-                        </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Інтервал випусків (хв)</label>
+                        <input type="number" id="auto-interval-mins" value="15" min="1" max="120" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono font-bold text-center">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Тривалість зміни (год)</label>
+                        <input type="number" id="auto-duration-hours" value="9" step="0.5" min="1" max="24" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono font-bold text-center">
                     </div>
                 </div>
 
-                <div id="auto-pool-section" class="border border-slate-200 rounded-xl overflow-hidden">
-                    <div class="px-3.5 py-2 bg-slate-100 border-b border-slate-200 flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-700">
-                            4. Доступні ТЗ із Довідника (<span id="auto-selected-pool-count">0</span> з <span id="auto-total-pool-count">0</span>)
-                        </span>
-                        <div class="flex items-center gap-2 text-xs">
-                            <button type="button" onclick="toggleAllPoolVehicles(true)" class="text-blue-600 hover:underline font-semibold">Усі</button>
-                            <span class="text-slate-300">|</span>
-                            <button type="button" onclick="toggleAllPoolVehicles(false)" class="text-slate-500 hover:underline">Жодного</button>
+                <div class="flex flex-wrap gap-4">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="auto-unique-vehicles" checked> <span>Унікальні машини</span></label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="auto-assign-drivers" checked> <span>Підставляти закріплених водіїв</span></label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="auto-use-templates" checked> <span>Використовувати шаблони</span></label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="auto-gen-times" checked onchange="toggleAutoTimeSettings()"> <span>Генерувати час</span></label>
+                </div>
+
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-700">Пул доступних ТЗ (<span id="auto-selected-pool-count">0</span> / <span id="auto-total-pool-count">0</span>):</span>
+                        <div class="space-x-2">
+                            <button type="button" onclick="toggleAllPoolVehicles(true)" class="text-blue-600 hover:underline">Усі</button>
+                            <button type="button" onclick="toggleAllPoolVehicles(false)" class="text-slate-500 hover:underline">Зняти</button>
                         </div>
                     </div>
-                    <div id="auto-pool-list" class="p-3 max-h-32 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 bg-white"></div>
+                    <div id="auto-pool-list" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 max-h-32 overflow-y-auto p-1"></div>
+                </div>
+
+                <div class="flex items-center gap-4 pt-1">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="auto-mode" value="replace" checked> <span>Замінити наряд дня</span></label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="auto-mode" value="append"> <span>Додати до існуючого</span></label>
                 </div>
             </div>
-
-            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-3 shrink-0">
-                <button type="button" onclick="closeAutoDispatchModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-xl">
-                    Скасувати
-                </button>
-                <button type="button" id="run-auto-dispatch-btn" onclick="executeRandomDispatch()"
-                    class="px-5 py-2 text-sm font-bold text-slate-950 bg-amber-400 hover:bg-amber-500 rounded-xl shadow-2xs flex items-center gap-2">
-                    <i data-lucide="wand-2" class="w-4 h-4"></i>
-                    <span>Згенерувати наряд</span>
-                </button>
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2 shrink-0">
+                <button type="button" onclick="closeAutoDispatchModal()" class="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl">Скасувати</button>
+                <button type="button" onclick="executeRandomDispatch()" class="px-5 py-2 text-xs font-bold text-slate-950 bg-amber-400 hover:bg-amber-500 rounded-xl">Згенерувати наряд</button>
             </div>
         </div>
     </div>
@@ -2038,16 +1832,105 @@
                     </div>
                 </div>
 
-                <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
-                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
+                <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">
                         Скасувати
                     </button>
-                    <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors shadow-2xs flex items-center gap-2">
-                        <i data-lucide="check" class="w-4 h-4"></i>
+                    <button type="submit" class="px-5 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-2xs">
                         Зберегти зміни
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- МОДАЛЬНЕ ВІКНО: ДЕННИЙ РОЗКЛАД ЗУПИНКИ (05:00 — 23:00)                -->
+    <!-- ===================================================================== -->
+    <div id="day-schedule-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="text-base font-bold">Денний розклад зупинки (05:00 — 23:00)</h3>
+                    <p id="day-sched-stop-subtitle" class="text-xs text-slate-400"></p>
+                </div>
+                <button type="button" onclick="closeDayScheduleModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-4 bg-slate-50 border-b border-slate-200 space-y-3 text-xs shrink-0">
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 items-end">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Початок</label>
+                        <input type="text" id="day-sched-start" value="05:00" maxlength="5"
+                            class="time-mask-input w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono font-bold text-center">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Кінець</label>
+                        <input type="text" id="day-sched-end" value="23:00" maxlength="5"
+                            class="time-mask-input w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono font-bold text-center">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Інтервал (хв)</label>
+                        <input type="number" id="day-sched-interval" value="20" min="1" max="180"
+                            class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono font-bold text-center">
+                    </div>
+                    <div id="day-sched-layover-wrap" class="hidden">
+                        <label class="block text-[10px] font-bold uppercase text-rose-700 mb-1">Стоянка (хв)</label>
+                        <input type="number" id="day-sched-layover" value="5" min="0" max="60"
+                            class="w-full px-2.5 py-1.5 bg-white border border-rose-300 rounded-lg font-mono font-bold text-center">
+                    </div>
+                    <div class="col-span-2 sm:col-span-1">
+                        <button type="button" data-perm-edit="any_map" onclick="generateDayScheduleRows()"
+                            class="w-full py-1.5 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg">
+                            Заповнити
+                        </button>
+                    </div>
+                </div>
+
+                <div data-perm-edit="any_map" class="flex flex-wrap items-end gap-2 pt-2 border-t border-slate-200">
+                    <div id="day-sched-manual-arr-wrap" class="hidden">
+                        <label class="block text-[10px] font-bold text-rose-700 mb-1">Прибуття</label>
+                        <input type="text" id="day-sched-manual-arr" placeholder="12:25" maxlength="5"
+                            class="time-mask-input w-20 px-2 py-1 bg-white border border-rose-300 rounded-lg font-mono font-bold text-center">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-emerald-700 mb-1">Відправлення</label>
+                        <input type="text" id="day-sched-manual-dep" placeholder="12:30" maxlength="5"
+                            class="time-mask-input w-20 px-2 py-1 bg-white border border-emerald-300 rounded-lg font-mono font-bold text-center">
+                    </div>
+                    <button type="button" onclick="addManualDayScheduleRow()"
+                        class="px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold rounded-lg">
+                        + Додати рейс вручну
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead class="sticky top-0 bg-slate-100 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-600">
+                        <tr>
+                            <th class="py-2 px-3 w-12">№</th>
+                            <th id="day-sched-col-arr" class="py-2 px-3 hidden">Час прибуття</th>
+                            <th class="py-2 px-3">Час відправлення</th>
+                            <th class="py-2 px-3 text-right w-14">Дія</th>
+                        </tr>
+                    </thead>
+                    <tbody id="day-sched-tbody" class="divide-y divide-slate-200 font-mono"></tbody>
+                </table>
+            </div>
+
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2 shrink-0">
+                <button type="button" onclick="closeDayScheduleModal()"
+                    class="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-xl">
+                    Скасувати
+                </button>
+                <button type="button" data-perm-edit="any_map" onclick="saveDayScheduleModal()"
+                    class="px-5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl">
+                    Зберегти розклад (05:00–23:00)
+                </button>
+            </div>
         </div>
     </div>
 
@@ -2130,11 +2013,43 @@
         const STORAGE_KEY_CUSTOM_MAP = 'dispatcher_custom_white_map_v1';
         const STORAGE_KEY_AUTH_USERS = 'dispatcher_auth_users_v1';
         const STORAGE_KEY_AUTH_SESSION = 'dispatcher_auth_session_v1';
+        const STORAGE_KEY_EDITOR_CODE = 'dispatcher_editor_invite_code_v1';
         const STORAGE_KEY_ALERTS = 'dispatcher_vika_alerts_v1';
         const STORAGE_KEY_ARRIVALS = 'dispatcher_stop_arrivals_v1';
 
+        const DEFAULT_VISITOR_PERMISSIONS = {
+            viewDispatch: true,
+            editDispatch: false,
+            viewMap: true,
+            editMap: false,
+            viewCustomMap: true,
+            editCustomMap: false,
+            viewArrivals: true,
+            viewAlerts: true,
+            viewFleet: false
+        };
+
+        const FULL_EDITOR_PERMISSIONS = {
+            viewDispatch: true,
+            editDispatch: true,
+            viewMap: true,
+            editMap: true,
+            viewCustomMap: true,
+            editCustomMap: true,
+            viewArrivals: true,
+            viewAlerts: true,
+            viewFleet: true
+        };
+
         let authUsers = [];
         let activeSession = null;
+        let editorInviteCode = '';
+        let cloudSyncReady = false;
+        let cloudDb = null;
+        let cloudAuth = null;
+        let cloudAppId = 'default-app-id';
+        let cloudUser = null;
+        let isApplyingRemoteSnapshot = false;
         let allDispatches = {};
         let fleetCatalog = [];
         let routeCatalog = [];
@@ -2239,6 +2154,24 @@
         }
 
         function getStopScheduleSummary(stop, fallbackIdx = 0) {
+            if (Array.isArray(stop.daySchedule) && stop.daySchedule.length > 0) {
+                const first = stop.daySchedule[0];
+                const last = stop.daySchedule[stop.daySchedule.length - 1];
+                if (stop.isTerminal) {
+                    return {
+                        isTerminal: true,
+                        arrTime: first.arrTime || first.depTime || '05:00',
+                        depTime: first.depTime || first.arrTime || '05:05',
+                        label: `05:00–23:00 (${stop.daySchedule.length} р.) • ${first.arrTime || '--:--'}/${first.depTime || '--:--'}..${last.arrTime || '--:--'}/${last.depTime || '--:--'}`
+                    };
+                }
+                return {
+                    isTerminal: false,
+                    arrTime: first.depTime || '05:00',
+                    depTime: first.depTime || '05:00',
+                    label: `05:00–23:00 (${stop.daySchedule.length} р.) • ${first.depTime || '--:--'}..${last.depTime || '--:--'}`
+                };
+            }
             if (stop.isTerminal) {
                 const arr = stop.arrTime || stop.depTime || minsToHHMM(720 + fallbackIdx * 5);
                 const dep = stop.termDepTime || stop.depTime || minsToHHMM(hhmmToMins(arr) + 5);
@@ -2258,171 +2191,240 @@
             };
         }
 
-        function toggleTerminalScheduleFields() {
-            const isTerm = !!document.getElementById('map-stop-is-terminal')?.checked;
-            const regWrap = document.getElementById('map-regular-dep-wrap');
-            const termWrap = document.getElementById('map-terminal-times-wrap');
-            if (isTerm) {
-                regWrap?.classList.add('hidden');
-                termWrap?.classList.remove('hidden');
+        // =========================================================================
+        // РОЗКЛАД ПО ЗУПИНЦІ НА ВЕСЬ ДЕНЬ (05:00 — 23:00)
+        // =========================================================================
+        let daySchedContext = { source: 'map', route: '1', stopId: null, isTerminal: false, rows: [] };
+
+        function openDayScheduleModal(source, stopId = null) {
+            const rt = source === 'map'
+                ? ((document.getElementById('map-route-select')?.value || '1').trim() || '1')
+                : ((document.getElementById('cmap-route-select')?.value || '1').trim() || '1');
+
+            let targetStop = null;
+            if (stopId) {
+                const arr = source === 'map'
+                    ? getActiveMapDirectionArray(rt)
+                    : (customMapData.routes[rt]?.stops || []);
+                targetStop = arr.find(s => s.id === stopId) || null;
+            }
+
+            const isTerm = targetStop
+                ? !!targetStop.isTerminal
+                : !!(source === 'map'
+                    ? document.getElementById('map-stop-is-terminal')?.checked
+                    : document.getElementById('cmap-stop-is-terminal')?.checked);
+
+            const stopName = targetStop
+                ? targetStop.name
+                : ((source === 'map'
+                    ? document.getElementById('map-stop-name')?.value
+                    : document.getElementById('cmap-stop-name')?.value) || '').trim() || 'Зупинка';
+
+            let initialRows = [];
+            if (targetStop && Array.isArray(targetStop.daySchedule) && targetStop.daySchedule.length > 0) {
+                initialRows = targetStop.daySchedule.map(r => ({ arrTime: r.arrTime || r.depTime, depTime: r.depTime || r.arrTime }));
             } else {
-                regWrap?.classList.remove('hidden');
-                termWrap?.classList.add('hidden');
-            }
-        }
-
-        function toggleCmapTerminalFields() {
-            const isTerm = !!document.getElementById('cmap-stop-is-terminal')?.checked;
-            const regWrap = document.getElementById('cmap-regular-dep-wrap');
-            const termWrap = document.getElementById('cmap-terminal-times-wrap');
-            if (isTerm) {
-                regWrap?.classList.add('hidden');
-                termWrap?.classList.remove('hidden');
-            } else {
-                regWrap?.classList.remove('hidden');
-                termWrap?.classList.add('hidden');
-            }
-        }
-
-        function onBotJitterToggle(enabled) {
-            botJitterEnabled = !!enabled;
-            updateMapTrackers();
-            renderCustomCanvas();
-        }
-
-        function saveArrivalsLog() {
-            try {
-                localStorage.setItem(STORAGE_KEY_ARRIVALS, JSON.stringify(arrivalsLog));
-            } catch (e) { /* ignore quota errors */ }
-            updateArrivalsBadge();
-            if (!document.getElementById('section-arrivals')?.classList.contains('hidden')) {
-                renderArrivalsFeed();
-            }
-        }
-
-        function updateArrivalsBadge() {
-            const badge = document.getElementById('nav-arrivals-badge');
-            if (!badge) return;
-            const cnt = arrivalsLog.length;
-            if (cnt > 0) {
-                badge.textContent = cnt > 99 ? '99+' : String(cnt);
-                badge.classList.remove('hidden');
-            } else {
-                badge.classList.add('hidden');
-            }
-        }
-
-        function clearArrivalsLog() {
-            arrivalsLog = [];
-            announcedStopArrivals.clear();
-            saveArrivalsLog();
-            renderArrivalsFeed();
-            showToast('Журнал прибуття на зупинки очищено');
-        }
-
-        function renderDisciplineRating() {
-            const tbody = document.getElementById('discipline-rating-tbody');
-            const emptyEl = document.getElementById('discipline-rating-empty');
-            if (!tbody) return;
-
-            if (arrivalsLog.length === 0) {
-                tbody.innerHTML = '';
-                emptyEl?.classList.remove('hidden');
-                return;
-            }
-            emptyEl?.classList.add('hidden');
-
-            const statsMap = {};
-            const dayRecords = allDispatches[currentDate] || [];
-
-            arrivalsLog.forEach(item => {
-                const key = `${item.board}|${item.route}`;
-                if (!statsMap[key]) {
-                    const rec = dayRecords.find(r => r.board === item.board && r.route === item.route);
-                    const drvCat = driverCatalog.find(d => (d.board || '').toLowerCase() === String(item.board).toLowerCase());
-                    statsMap[key] = {
-                        board: item.board,
-                        route: item.route,
-                        driver: (rec && rec.note) ? rec.note : (drvCat ? drvCat.name : '—'),
-                        total: 0,
-                        onTime: 0,
-                        late: 0,
-                        early: 0
-                    };
+                const startMins = 5 * 60;
+                const endMins = 23 * 60;
+                const step = 20;
+                for (let t = startMins; t <= endMins; t += step) {
+                    if (isTerm) {
+                        initialRows.push({ arrTime: minsToHHMM(t), depTime: minsToHHMM(t + 5) });
+                    } else {
+                        initialRows.push({ arrTime: minsToHHMM(t), depTime: minsToHHMM(t) });
+                    }
                 }
-                const st = statsMap[key];
-                st.total++;
-                const off = Number(item.offsetMins) || 0;
-                if (Math.abs(off) < 0.05) st.onTime++;
-                else if (off > 0) st.late++;
-                else st.early++;
-            });
+            }
 
-            const rows = Object.values(statsMap).sort((a, b) => {
-                const rateA = a.total ? (a.onTime / a.total) : 0;
-                const rateB = b.total ? (b.onTime / b.total) : 0;
-                if (rateB !== rateA) return rateB - rateA;
-                return b.total - a.total;
-            });
+            daySchedContext = { source, route: rt, stopId, isTerminal: isTerm, rows: initialRows };
+            document.getElementById('day-sched-stop-subtitle').textContent =
+                `Маршрут №${rt} • ${stopName} (${isTerm ? 'Кінцева: Прибуття і Відправлення' : 'Звичайна: Лише Відправлення'})`;
 
-            tbody.innerHTML = rows.map((r, idx) => {
-                const pct = r.total ? Math.round((r.onTime / r.total) * 100) : 0;
-                const pctCls = pct >= 80
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : (pct >= 50 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
-                return `
-                    <tr class="hover:bg-slate-50">
-                        <td class="py-2 px-3 text-center font-mono text-slate-400">${idx + 1}</td>
-                        <td class="py-2 px-3 font-mono font-bold text-slate-900">${escapeHTML(r.board)}</td>
-                        <td class="py-2 px-3 font-bold text-blue-700">М-${escapeHTML(r.route)}</td>
-                        <td class="py-2 px-3 text-slate-700">${escapeHTML(r.driver)}</td>
-                        <td class="py-2 px-3 text-center font-mono font-bold">${r.total}</td>
-                        <td class="py-2 px-3 text-center font-mono font-bold text-slate-800">${r.onTime}</td>
-                        <td class="py-2 px-3 text-center font-mono font-bold text-amber-700">${r.late}</td>
-                        <td class="py-2 px-3 text-center font-mono font-bold text-emerald-700">${r.early}</td>
-                        <td class="py-2 px-3 text-right">
-                            <span class="px-2 py-0.5 rounded font-mono font-bold text-[11px] ${pctCls}">${pct}%</span>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+            const colArr = document.getElementById('day-sched-col-arr');
+            const layoverWrap = document.getElementById('day-sched-layover-wrap');
+            const manArrWrap = document.getElementById('day-sched-manual-arr-wrap');
+            if (isTerm) {
+                colArr?.classList.remove('hidden');
+                layoverWrap?.classList.remove('hidden');
+                manArrWrap?.classList.remove('hidden');
+            } else {
+                colArr?.classList.add('hidden');
+                layoverWrap?.classList.add('hidden');
+                manArrWrap?.classList.add('hidden');
+            }
+
+            renderDayScheduleRowsTable();
+            const m = document.getElementById('day-schedule-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            setupTimeMasks();
+            lucide.createIcons();
         }
 
-        function renderArrivalsFeed() {
-            const listEl = document.getElementById('arrivals-feed-list');
-            const emptyEl = document.getElementById('arrivals-empty-state');
-            const totalEl = document.getElementById('arrivals-total-count');
-            if (!listEl) return;
+        function closeDayScheduleModal() {
+            const m = document.getElementById('day-schedule-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
 
-            renderDisciplineRating();
+        function generateDayScheduleRows() {
+            const sStr = normalizeHHMM(document.getElementById('day-sched-start')?.value || '05:00') || '05:00';
+            const eStr = normalizeHHMM(document.getElementById('day-sched-end')?.value || '23:00') || '23:00';
+            const interval = Math.max(1, parseInt(document.getElementById('day-sched-interval')?.value || '20', 10) || 20);
+            const layover = Math.max(0, parseInt(document.getElementById('day-sched-layover')?.value || '5', 10) || 5);
 
-            if (totalEl) totalEl.textContent = String(arrivalsLog.length);
-            if (arrivalsLog.length === 0) {
-                listEl.innerHTML = '';
-                emptyEl?.classList.remove('hidden');
+            const startM = hhmmToMins(sStr);
+            const endM = hhmmToMins(eStr);
+            const rows = [];
+            for (let t = startM; t <= endM; t += interval) {
+                if (daySchedContext.isTerminal) {
+                    rows.push({ arrTime: minsToHHMM(t), depTime: minsToHHMM(t + layover) });
+                } else {
+                    rows.push({ arrTime: minsToHHMM(t), depTime: minsToHHMM(t) });
+                }
+            }
+            daySchedContext.rows = rows;
+            renderDayScheduleRowsTable();
+            showToast(`Згенеровано ${rows.length} відміток (${sStr} — ${eStr})`);
+        }
+
+        function addManualDayScheduleRow() {
+            const depVal = normalizeHHMM(document.getElementById('day-sched-manual-dep')?.value || '');
+            if (!depVal) {
+                showToast('Введіть час відправлення (напр. 12:30)', 'info');
                 return;
             }
-            emptyEl?.classList.add('hidden');
+            let arrVal = depVal;
+            if (daySchedContext.isTerminal) {
+                arrVal = normalizeHHMM(document.getElementById('day-sched-manual-arr')?.value || '') || minsToHHMM(hhmmToMins(depVal) - 5);
+            }
+            daySchedContext.rows.push({ arrTime: arrVal, depTime: depVal });
+            daySchedContext.rows.sort((a, b) => hhmmToMins(a.depTime) - hhmmToMins(b.depTime));
+            renderDayScheduleRowsTable();
+        }
 
-            listEl.innerHTML = arrivalsLog.map(item => {
-                const devBadge = formatOffsetBadge(item.offsetMins);
-                return `
-                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                        <div class="space-y-0.5">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono font-bold">Борт ${escapeHTML(item.board)}</span>
-                                <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">М-${escapeHTML(item.route)}</span>
-                                <span class="font-bold text-slate-900">${escapeHTML(item.stopName)}${item.isTerminal ? ' (Кінцева)' : ''}</span>
-                                ${devBadge}
-                            </div>
-                            <p class="text-slate-600">
-                                План: <strong class="font-mono">${escapeHTML(item.planTime)}</strong> • Факт: <strong class="font-mono text-cyan-800">${escapeHTML(item.actualTime)}</strong> • Карта: ${escapeHTML(item.mapSource)}
-                            </p>
-                        </div>
-                        <span class="text-[11px] font-mono text-slate-400 shrink-0">Сим. час ${escapeHTML(item.simClock)}</span>
-                    </div>
-                `;
-            }).join('');
+        function updateDaySchedRow(idx, field, val) {
+            const norm = normalizeHHMM(val);
+            if (!norm || !daySchedContext.rows[idx]) return;
+            daySchedContext.rows[idx][field] = norm;
+            if (!daySchedContext.isTerminal) {
+                daySchedContext.rows[idx].arrTime = norm;
+            }
+        }
+
+        function removeDaySchedRow(idx) {
+            daySchedContext.rows.splice(idx, 1);
+            renderDayScheduleRowsTable();
+        }
+
+        function renderDayScheduleRowsTable() {
+            const tbody = document.getElementById('day-sched-tbody');
+            if (!tbody) return;
+            const isTerm = daySchedContext.isTerminal;
+            const canEdit = hasPermission(daySchedContext.source === 'map' ? 'editMap' : 'editCustomMap');
+            tbody.innerHTML = daySchedContext.rows.map((r, i) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-1.5 px-3 text-slate-400">${i + 1}</td>
+                    ${isTerm ? `
+                        <td class="py-1.5 px-3">
+                            <input type="text" value="${escapeHTML(r.arrTime)}" maxlength="5" ${canEdit ? '' : 'disabled'}
+                                onchange="updateDaySchedRow(${i}, 'arrTime', this.value)"
+                                class="time-mask-input w-20 px-2 py-1 bg-rose-50/60 border border-rose-200 rounded font-bold text-center text-rose-800">
+                        </td>
+                    ` : ''}
+                    <td class="py-1.5 px-3">
+                        <input type="text" value="${escapeHTML(r.depTime)}" maxlength="5" ${canEdit ? '' : 'disabled'}
+                            onchange="updateDaySchedRow(${i}, 'depTime', this.value)"
+                            class="time-mask-input w-20 px-2 py-1 bg-emerald-50/60 border border-emerald-200 rounded font-bold text-center text-emerald-800">
+                    </td>
+                    <td class="py-1.5 px-3 text-right">
+                        ${canEdit ? `<button type="button" onclick="removeDaySchedRow(${i})" class="text-slate-400 hover:text-red-600 font-sans">✕</button>` : ''}
+                    </td>
+                </tr>
+            `).join('');
+            setupTimeMasks();
+        }
+
+        function getActiveUserPermissions() {
+            if (!activeSession) return { ...DEFAULT_VISITOR_PERMISSIONS };
+            if (activeSession.role === 'Редактор') return { ...FULL_EDITOR_PERMISSIONS };
+            const u = authUsers.find(x => x.username.toLowerCase() === activeSession.username.toLowerCase() && x.role === activeSession.role);
+            return { ...DEFAULT_VISITOR_PERMISSIONS, ...(u?.permissions || {}) };
+        }
+
+        function hasPermission(permKey) {
+            const p = getActiveUserPermissions();
+            return !!p[permKey];
+        }
+
+        function saveDayScheduleModal() {
+            const neededPerm = daySchedContext.source === 'map' ? 'editMap' : 'editCustomMap';
+            if (!hasPermission(neededPerm)) {
+                showToast('У режимі відвідувача немає прав на редагування розкладу карти', 'error');
+                return;
+            }
+            const rows = daySchedContext.rows || [];
+            if (rows.length === 0) {
+                showToast('Додайте хоча б один час у розклад', 'info');
+                return;
+            }
+            const first = rows[0];
+            if (daySchedContext.stopId) {
+                const arr = daySchedContext.source === 'map'
+                    ? getActiveMapDirectionArray(daySchedContext.route)
+                    : (customMapData.routes[daySchedContext.route]?.stops || []);
+                const st = arr.find(s => s.id === daySchedContext.stopId);
+                if (st) {
+                    st.isTerminal = daySchedContext.isTerminal;
+                    st.daySchedule = rows.map(r => ({ arrTime: r.arrTime, depTime: r.depTime }));
+                    st.arrTime = first.arrTime;
+                    st.depTime = first.depTime;
+                    st.termDepTime = first.depTime;
+                }
+                if (daySchedContext.source === 'map') {
+                    saveFleetAndRoutes();
+                    renderMapRouteStopsList();
+                } else {
+                    saveCustomMapData();
+                    renderCustomMapStopsTable();
+                    renderCustomCanvas();
+                }
+            } else if (daySchedContext.source === 'map') {
+                window._pendingMapDaySchedule = {
+                    isTerminal: daySchedContext.isTerminal,
+                    daySchedule: rows.map(r => ({ arrTime: r.arrTime, depTime: r.depTime }))
+                };
+                const cb = document.getElementById('map-stop-is-terminal');
+                if (cb) { cb.checked = daySchedContext.isTerminal; toggleTerminalScheduleFields(); }
+                if (daySchedContext.isTerminal) {
+                    const aEl = document.getElementById('map-stop-arr-time');
+                    const dEl = document.getElementById('map-stop-term-dep-time');
+                    if (aEl) aEl.value = first.arrTime;
+                    if (dEl) dEl.value = first.depTime;
+                } else {
+                    const dEl = document.getElementById('map-stop-dep-time');
+                    if (dEl) dEl.value = first.depTime;
+                }
+            } else {
+                window._pendingCmapDaySchedule = {
+                    isTerminal: daySchedContext.isTerminal,
+                    daySchedule: rows.map(r => ({ arrTime: r.arrTime, depTime: r.depTime }))
+                };
+                const cb = document.getElementById('cmap-stop-is-terminal');
+                if (cb) { cb.checked = daySchedContext.isTerminal; toggleCmapTerminalFields(); }
+                if (daySchedContext.isTerminal) {
+                    const aEl = document.getElementById('cmap-stop-arr-time');
+                    const dEl = document.getElementById('cmap-stop-term-dep-time');
+                    if (aEl) aEl.value = first.arrTime;
+                    if (dEl) dEl.value = first.depTime;
+                } else {
+                    const dEl = document.getElementById('cmap-stop-dep-time');
+                    if (dEl) dEl.value = first.depTime;
+                }
+            }
+            closeDayScheduleModal();
+            showToast('Денний розклад зупинки (05:00–23:00) збережено');
         }
 
         function checkStopArrivalNotifications(rec, stopsList, curMinutes, simClockStr, mapSourceLabel) {
@@ -2430,6 +2432,46 @@
             const botOffset = getBotOffsetMinutes(rec.id);
 
             stopsList.forEach((st, idx) => {
+                if (Array.isArray(st.daySchedule) && st.daySchedule.length > 0) {
+                    st.daySchedule.forEach((slot, sIdx) => {
+                        const planStr = st.isTerminal ? (slot.arrTime || slot.depTime) : slot.depTime;
+                        const planMins = hhmmToMins(planStr);
+                        const actualMins = planMins + botOffset;
+                        const diff = curMinutes - actualMins;
+                        if (diff >= 0 && diff <= 1.2) {
+                            const key = `${currentDate}|${mapSourceLabel}|${rec.id}|${st.id}|slot_${sIdx}|${Math.floor(curMinutes / 10)}`;
+                            if (announcedStopArrivals.has(key)) return;
+                            announcedStopArrivals.add(key);
+
+                            const planLabel = st.isTerminal
+                                ? `Приб. ${slot.arrTime || planStr} / Відпр. ${slot.depTime || planStr}`
+                                : `Відпр. ${slot.depTime || planStr}`;
+
+                            arrivalsLog.unshift({
+                                id: 'arr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                                board: rec.board,
+                                route: rec.route,
+                                stopName: st.name,
+                                isTerminal: !!st.isTerminal,
+                                planTime: planLabel,
+                                actualTime: minsToHHMM(actualMins),
+                                offsetMins: botOffset,
+                                simClock: simClockStr,
+                                mapSource: mapSourceLabel
+                            });
+                            if (arrivalsLog.length > 300) arrivalsLog = arrivalsLog.slice(0, 300);
+                            saveArrivalsLog();
+
+                            const showToasts = !!document.getElementById('arrivals-toast-toggle')?.checked;
+                            if (showToasts) {
+                                const devTxt = botOffset > 0 ? ` (+${botOffset} хв)` : (botOffset < 0 ? ` (${botOffset} хв)` : '');
+                                showToast(`Борт ${rec.board} (М-${rec.route}) прибув на «${st.name}» о ${minsToHHMM(actualMins)}${devTxt}`, 'info');
+                            }
+                        }
+                    });
+                    return;
+                }
+
                 const sched = getStopScheduleSummary(st, idx);
                 const planMins = hhmmToMins(sched.arrTime);
                 const actualMins = planMins + botOffset;
@@ -2597,6 +2639,10 @@
             if (addForm) {
                 addForm.addEventListener('submit', (e) => {
                     e.preventDefault();
+                    if (!hasPermission('editDispatch')) {
+                        showToast('У вас режим перегляду. Редактор не надав прав на зміну наряду.', 'error');
+                        return;
+                    }
                     const board = document.getElementById('input-board').value.trim();
                     const route = document.getElementById('input-route').value.trim();
                     const schedule = document.getElementById('input-schedule').value.trim();
@@ -2800,6 +2846,10 @@
 
             document.getElementById('map-add-stop-form')?.addEventListener('submit', (e) => {
                 e.preventDefault();
+                if (!hasPermission('editMap')) {
+                    showToast('У режимі відвідувача редагування Карти Житомира заборонено', 'error');
+                    return;
+                }
                 const rt = document.getElementById('map-route-select').value.trim() || '1';
                 const name = document.getElementById('map-stop-name').value.trim();
                 const isTerminal = !!document.getElementById('map-stop-is-terminal')?.checked;
@@ -2824,6 +2874,9 @@
                     arrTime = depTime;
                 }
 
+                const pendingDay = window._pendingMapDaySchedule;
+                window._pendingMapDaySchedule = null;
+
                 const offsetMins = Math.max(0, hhmmToMins(arrTime) - 720);
                 dirArr.push({
                     id: 'stp_' + Date.now(),
@@ -2833,6 +2886,7 @@
                     depTime,
                     arrTime,
                     termDepTime,
+                    daySchedule: pendingDay ? pendingDay.daySchedule : undefined,
                     offsetMins,
                     lat,
                     lng
@@ -2952,7 +3006,7 @@
             const emptyState = document.getElementById('empty-state');
             const filterRouteEl = document.getElementById('filter-route');
             if (!tbody) return;
-
+            const canEditDispatch = hasPermission('editDispatch');
             if (filterRouteEl) {
                 const prev = filterRouteEl.value;
                 const routes = [...new Set(rawList.map(r => r.route))].sort((a, b) => a.localeCompare(b, 'uk', { numeric: true }));
@@ -3035,6 +3089,7 @@
                             </td>
                             <td class="py-3 px-4 text-xs text-slate-700">${escapeHTML(r.note || '—')}</td>
                             <td class="py-3 px-4 text-right no-print">
+                                ${canEditDispatch ? `
                                 <div class="inline-flex items-center gap-1">
                                     <button type="button" onclick="openSwapModal('${r.id}')" title="Оперативна заміна ТЗ" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg">
                                         <i data-lucide="refresh-cw" class="w-4 h-4"></i>
@@ -3046,6 +3101,7 @@
                                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                                     </button>
                                 </div>
+                                ` : '<span class="text-[11px] text-slate-400">Перегляд</span>'}
                             </td>
                         </tr>
                     `;
@@ -3531,6 +3587,7 @@
             const tbody = document.getElementById('fleet-table-body');
             const empty = document.getElementById('fleet-empty-state');
             if (!tbody) return;
+            const canEditFleet = hasPermission('viewFleet') && activeSession?.role === 'Редактор';
             if (fleetCatalog.length === 0) {
                 tbody.innerHTML = '';
                 empty?.classList.remove('hidden');
@@ -3548,7 +3605,7 @@
                         <td class="py-2.5 px-4 font-medium text-slate-800">${escapeHTML(v.model)}</td>
                         <td class="py-2.5 px-4 text-xs text-slate-600">${escapeHTML(v.type)}</td>
                         <td class="py-2.5 px-4">
-                            <select onchange="changeFleetStatusQuick('${v.id}', this.value)" class="px-2 py-1 rounded-lg border text-xs font-semibold ${stCls}">
+                            <select ${canEditFleet ? '' : 'disabled'} onchange="changeFleetStatusQuick('${v.id}', this.value)" class="px-2 py-1 rounded-lg border text-xs font-semibold ${stCls}">
                                 <option value="На ходу" ${st === 'На ходу' ? 'selected' : ''}>На ходу</option>
                                 <option value="Резерв" ${st === 'Резерв' ? 'selected' : ''}>Резерв</option>
                                 <option value="В ремонті" ${st === 'В ремонті' ? 'selected' : ''}>В ремонті</option>
@@ -3556,8 +3613,10 @@
                         </td>
                         <td class="py-2.5 px-4 text-xs text-slate-600">${escapeHTML(drivers || '—')}</td>
                         <td class="py-2.5 px-4 text-right">
+                            ${canEditFleet ? `
                             <button type="button" onclick="editFleetVehicle('${v.id}')" class="p-1 text-blue-600 hover:bg-blue-50 rounded"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
                             <button type="button" onclick="deleteFleetVehicle('${v.id}')" class="p-1 text-red-600 hover:bg-red-50 rounded"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            ` : '<span class="text-[11px] text-slate-400">—</span>'}
                         </td>
                     </tr>
                 `;
@@ -3940,6 +3999,12 @@
                 mapTrackersGroup = L.layerGroup().addTo(zhytomyrLeafletMap);
 
                 zhytomyrLeafletMap.on('click', (e) => {
+                    if (!hasPermission('editMap')) {
+                        if (currentMapTool !== 'none') {
+                            showToast('У режимі відвідувача Карта Житомира відкрита тільки для перегляду', 'info');
+                        }
+                        return;
+                    }
                     const rt = document.getElementById('map-route-select')?.value.trim() || '1';
                     const lat = Number(e.latlng.lat.toFixed(6));
                     const lng = Number(e.latlng.lng.toFixed(6));
@@ -4040,6 +4105,10 @@
         }
 
         function deleteMapStopPoint(rt, id) {
+            if (!hasPermission('editMap')) {
+                showToast('У режимі відвідувача не можна видаляти зупинки', 'error');
+                return;
+            }
             const entry = ensureRouteDirectionEntry(rt);
             if (currentMapDirection === 'forward') {
                 entry.forward = entry.forward.filter(s => s.id !== id);
@@ -4092,9 +4161,9 @@
             const customLine = getActiveCustomLineArray(rt);
             const lineCnt = document.getElementById('map-custom-line-count');
             if (lineCnt) lineCnt.textContent = customLine.length;
-
-            const tbody = document.getElementById('map-stops-tbody');
+                    const tbody = document.getElementById('map-stops-tbody');
             const empty = document.getElementById('map-stops-empty');
+            const canEditMap = hasPermission('editMap');
             if (tbody && empty) {
                 if (arr.length === 0) {
                     tbody.innerHTML = '';
@@ -4112,8 +4181,9 @@
                                     ${s.kind === 'waypoint' ? '◆ ' : ''}${escapeHTML(s.name)}${termBadge}
                                 </td>
                                 <td class="py-1.5 px-2 text-center font-mono font-bold text-blue-700 text-[11px]">${escapeHTML(sched.label)}</td>
-                                <td class="py-1.5 px-2 text-right">
-                                    <button type="button" onclick="deleteMapStopPoint('${escapeHTML(rt)}', '${s.id}')" class="text-slate-400 hover:text-red-600">✕</button>
+                                <td class="py-1.5 px-2 text-right whitespace-nowrap">
+                                    ${s.kind !== 'waypoint' ? `<button type="button" onclick="openDayScheduleModal('map', '${s.id}')" title="Розклад 05:00–23:00" class="text-indigo-600 hover:text-indigo-800 mr-1.5 font-bold">🕒</button>` : ''}
+                                    ${canEditMap ? `<button type="button" onclick="deleteMapStopPoint('${escapeHTML(rt)}', '${s.id}')" class="text-slate-400 hover:text-red-600">✕</button>` : ''}
                                 </td>
                             </tr>
                         `;
@@ -4311,15 +4381,17 @@
                     const rect = cmapCanvas.getBoundingClientRect();
                     const sx = e.clientX - rect.left;
                     const sy = e.clientY - rect.top;
-                    const world = screenToWorldCustom(sx, sy);
-
-                    if (cmapTool === 'pan') {
+                    if (cmapTool === 'pan' || !hasPermission('editCustomMap')) {
+                        if (cmapTool !== 'pan' && !hasPermission('editCustomMap')) {
+                            showToast('У режимі відвідувача Своя карта відкрита тільки для перегляду', 'info');
+                        }
                         cmapIsDraggingPan = true;
                         cmapPanStart = { x: sx - cmapOffsetX, y: sy - cmapOffsetY };
                         cmapCanvas.style.cursor = 'grabbing';
                         return;
                     }
 
+                    const world = screenToWorldCustom(sx, sy);
                     const rt = (document.getElementById('cmap-route-select')?.value || '1').trim() || '1';
                     const color = document.getElementById('cmap-stroke-color')?.value || '#2563eb';
                     const width = parseInt(document.getElementById('cmap-stroke-width')?.value || '5', 10) || 5;
@@ -4343,6 +4415,9 @@
                             arrTime = depTime;
                         }
 
+                        const pendingDay = window._pendingCmapDaySchedule;
+                        window._pendingCmapDaySchedule = null;
+
                         if (!customMapData.routes[rt]) customMapData.routes[rt] = { color, line: [], stops: [] };
                         cmapHistory.push({ type: 'add_stop', route: rt });
                         customMapData.routes[rt].stops.push({
@@ -4352,6 +4427,7 @@
                             depTime,
                             arrTime,
                             termDepTime,
+                            daySchedule: pendingDay ? pendingDay.daySchedule : undefined,
                             offsetMins: Math.max(0, hhmmToMins(arrTime) - 720),
                             x: world.x,
                             y: world.y
@@ -4555,6 +4631,10 @@
         }
 
         function deleteCustomMapStop(rt, id) {
+            if (!hasPermission('editCustomMap')) {
+                showToast('У режимі відвідувача не можна змінювати зупинки', 'error');
+                return;
+            }
             if (!customMapData.routes[rt]) return;
             customMapData.routes[rt].stops = (customMapData.routes[rt].stops || []).filter(s => s.id !== id);
             saveCustomMapData();
@@ -4569,6 +4649,7 @@
             const stops = customMapData.routes[rt]?.stops || [];
             const tbody = document.getElementById('cmap-stops-tbody');
             const empty = document.getElementById('cmap-stops-empty');
+            const canEditCmap = hasPermission('editCustomMap');
             if (!tbody || !empty) return;
 
             if (stops.length === 0) {
@@ -4583,8 +4664,9 @@
                         <tr class="hover:bg-slate-50">
                             <td class="py-1.5 px-2.5 font-medium text-slate-800">${escapeHTML(s.name)}${termTag}</td>
                             <td class="py-1.5 px-2 text-center font-mono font-bold text-blue-700 text-[11px]">${escapeHTML(sched.label)}</td>
-                            <td class="py-1.5 px-2 text-right">
-                                <button type="button" onclick="deleteCustomMapStop('${escapeHTML(rt)}', '${s.id}')" class="text-slate-400 hover:text-red-600">✕</button>
+                            <td class="py-1.5 px-2 text-right whitespace-nowrap">
+                                <button type="button" onclick="openDayScheduleModal('cmap', '${s.id}')" title="Розклад 05:00–23:00" class="text-indigo-600 hover:text-indigo-800 mr-1.5 font-bold">🕒</button>
+                                ${canEditCmap ? `<button type="button" onclick="deleteCustomMapStop('${escapeHTML(rt)}', '${s.id}')" class="text-slate-400 hover:text-red-600">✕</button>` : ''}
                             </td>
                         </tr>
                     `;
@@ -4808,6 +4890,21 @@
         let mapTimerInterval = null;
 
         function switchMainSection(sec) {
+            const sectionPermMap = {
+                dispatch: 'viewDispatch',
+                map: 'viewMap',
+                custommap: 'viewCustomMap',
+                arrivals: 'viewArrivals',
+                alerts: 'viewAlerts',
+                fleet: 'viewFleet',
+                settings: null
+            };
+            const reqPerm = sectionPermMap[sec];
+            if (reqPerm && !hasPermission(reqPerm)) {
+                showToast('Редактор не надав доступу до цього розділу', 'error');
+                return;
+            }
+
             ['dispatch', 'map', 'custommap', 'arrivals', 'alerts', 'fleet', 'settings'].forEach(name => {
                 const el = document.getElementById(`section-${name}`);
                 const btn = document.getElementById(`nav-btn-${name}`);
@@ -4839,6 +4936,7 @@
                 renderAlertsFeed();
             } else if (sec === 'settings') {
                 updateDbStats();
+                renderUsersPermissionsTable();
             } else if (sec === 'fleet') {
                 renderFleetTable();
                 renderDriverCatalogTable();
@@ -4856,6 +4954,7 @@
             } catch (e) { /* ignore quota errors */ }
             updateRouteSuggestions();
             updateDbStats();
+            syncSharedStateToCloud();
         }
 
         function saveFleetAndRoutes() {
@@ -4870,6 +4969,7 @@
             updateRouteSuggestions();
             updateDriverSuggestions();
             updateDbStats();
+            syncSharedStateToCloud();
         }
 
         function saveCustomMapData() {
@@ -4877,6 +4977,7 @@
                 localStorage.setItem(STORAGE_KEY_CUSTOM_MAP, JSON.stringify(customMapData));
             } catch (e) { /* ignore quota errors */ }
             updateDbStats();
+            syncSharedStateToCloud();
         }
 
         function loadFromStorage() {
@@ -4921,6 +5022,184 @@
                 }
             } catch (e) {
                 console.error('Помилка завантаження з localStorage:', e);
+            }
+        }
+
+        function saveArrivalsLog() {
+            try {
+                localStorage.setItem(STORAGE_KEY_ARRIVALS, JSON.stringify(arrivalsLog));
+            } catch (e) { /* ignore quota errors */ }
+            updateArrivalsBadge();
+            if (!document.getElementById('section-arrivals')?.classList.contains('hidden')) {
+                renderArrivalsFeed();
+            }
+        }
+
+        function updateArrivalsBadge() {
+            const badge = document.getElementById('nav-arrivals-badge');
+            if (!badge) return;
+            if (arrivalsLog.length > 0) {
+                badge.textContent = arrivalsLog.length > 99 ? '99+' : String(arrivalsLog.length);
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function clearArrivalsLog() {
+            if (!arrivalsLog.length) return;
+            showConfirm('Очистити журнал прибуття на зупинки?', 'Видалити всі зафіксовані відмітки про прибуття транспорту?', () => {
+                arrivalsLog = [];
+                announcedStopArrivals.clear();
+                saveArrivalsLog();
+                renderArrivalsFeed();
+                showToast('Журнал прибуття очищено');
+            });
+        }
+
+        function renderArrivalsFeed() {
+            const tbody = document.getElementById('arrivals-table-body');
+            const empty = document.getElementById('arrivals-empty-state');
+            const countEl = document.getElementById('arrivals-total-count');
+            const filterBoard = (document.getElementById('arrivals-filter-board')?.value || '').trim().toLowerCase();
+
+            if (countEl) countEl.textContent = String(arrivalsLog.length);
+            renderPunctualityRatingTable();
+
+            if (!tbody) return;
+            const filtered = arrivalsLog.filter(a => {
+                if (!filterBoard) return true;
+                return `${a.board} ${a.route} ${a.stopName}`.toLowerCase().includes(filterBoard);
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                empty?.classList.remove('hidden');
+                return;
+            }
+            empty?.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(a => {
+                const termTag = a.isTerminal
+                    ? '<span class="ml-1.5 px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 text-[10px] font-bold uppercase">Кінцева</span>'
+                    : '';
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-4 font-mono text-xs text-slate-500">${escapeHTML(a.simClock || a.actualTime)}</td>
+                        <td class="py-2.5 px-4 font-mono font-bold text-slate-900">Борт ${escapeHTML(a.board)}</td>
+                        <td class="py-2.5 px-4 font-bold text-blue-700">М-${escapeHTML(a.route)}</td>
+                        <td class="py-2.5 px-4 font-medium text-slate-800">${escapeHTML(a.stopName)}${termTag}</td>
+                        <td class="py-2.5 px-4 font-mono text-xs text-slate-600">${escapeHTML(a.planTime)}</td>
+                        <td class="py-2.5 px-4 font-mono font-bold text-slate-900">${escapeHTML(a.actualTime)}</td>
+                        <td class="py-2.5 px-4">${formatOffsetBadge(a.offsetMins)}</td>
+                        <td class="py-2.5 px-4 text-xs text-slate-500">${escapeHTML(a.mapSource || 'Карта')}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderPunctualityRatingTable() {
+            const tbody = document.getElementById('punctuality-rating-tbody');
+            const empty = document.getElementById('punctuality-rating-empty');
+            if (!tbody) return;
+
+            if (!arrivalsLog.length) {
+                tbody.innerHTML = '';
+                empty?.classList.remove('hidden');
+                return;
+            }
+            empty?.classList.add('hidden');
+
+            const statsByKey = {};
+            const dayRecords = allDispatches[currentDate] || [];
+
+            arrivalsLog.forEach(a => {
+                const key = `${a.board}|${a.route}`;
+                if (!statsByKey[key]) {
+                    const rec = dayRecords.find(r => r.board === a.board && r.route === a.route) || dayRecords.find(r => r.board === a.board);
+                    statsByKey[key] = {
+                        board: a.board,
+                        route: a.route,
+                        driver: rec?.note || '—',
+                        total: 0,
+                        onTime: 0,
+                        late: 0,
+                        early: 0
+                    };
+                }
+                const st = statsByKey[key];
+                st.total++;
+                if (a.offsetMins > 0.05) st.late++;
+                else if (a.offsetMins < -0.05) st.early++;
+                else st.onTime++;
+            });
+
+            const rows = Object.values(statsByKey).map(s => ({
+                ...s,
+                score: Math.round((s.onTime / Math.max(1, s.total)) * 100)
+            })).sort((a, b) => b.score - a.score || b.total - a.total);
+
+            tbody.innerHTML = rows.map((r, idx) => {
+                const scoreCls = r.score >= 80
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                    : (r.score >= 50 ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-red-100 text-red-700 border-red-200');
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-4 text-center font-mono text-xs font-bold text-slate-500">${idx + 1}</td>
+                        <td class="py-2.5 px-4 font-mono font-bold text-slate-900">Борт ${escapeHTML(r.board)}</td>
+                        <td class="py-2.5 px-4 font-bold text-blue-700">М-${escapeHTML(r.route)}</td>
+                        <td class="py-2.5 px-4 text-xs text-slate-700">${escapeHTML(r.driver)}</td>
+                        <td class="py-2.5 px-4 text-center font-mono font-semibold">${r.total}</td>
+                        <td class="py-2.5 px-4 text-center font-mono font-bold text-emerald-700">${r.onTime}</td>
+                        <td class="py-2.5 px-4 text-center font-mono font-bold text-amber-700">${r.late}</td>
+                        <td class="py-2.5 px-4 text-center font-mono font-bold text-sky-700">${r.early}</td>
+                        <td class="py-2.5 px-4 text-center">
+                            <span class="px-2.5 py-0.5 rounded-lg border font-mono text-xs font-bold ${scoreCls}">${r.score}%</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function onBotJitterToggle(enabled) {
+            botJitterEnabled = !!enabled;
+            if (!botJitterEnabled) {
+                Object.keys(botOffsetsByRecord).forEach(k => delete botOffsetsByRecord[k]);
+            }
+            updateMapTrackers();
+            renderCustomCanvas();
+        }
+
+        function syncMapSpeedSelects(val) {
+            const s1 = document.getElementById('map-sim-speed');
+            const s2 = document.getElementById('cmap-sim-speed');
+            if (s1 && s1.value !== val) s1.value = val;
+            if (s2 && s2.value !== val) s2.value = val;
+        }
+
+        function toggleTerminalScheduleFields() {
+            const isTerm = !!document.getElementById('map-stop-is-terminal')?.checked;
+            const regWrap = document.getElementById('map-regular-dep-wrap');
+            const termWrap = document.getElementById('map-terminal-times-wrap');
+            if (isTerm) {
+                regWrap?.classList.add('hidden');
+                termWrap?.classList.remove('hidden');
+            } else {
+                regWrap?.classList.remove('hidden');
+                termWrap?.classList.add('hidden');
+            }
+        }
+
+        function toggleCmapTerminalFields() {
+            const isTerm = !!document.getElementById('cmap-stop-is-terminal')?.checked;
+            const regWrap = document.getElementById('cmap-regular-dep-wrap');
+            const termWrap = document.getElementById('cmap-terminal-times-wrap');
+            if (isTerm) {
+                regWrap?.classList.add('hidden');
+                termWrap?.classList.remove('hidden');
+            } else {
+                regWrap?.classList.remove('hidden');
+                termWrap?.classList.add('hidden');
             }
         }
 
@@ -4983,6 +5262,8 @@
         // =========================================================================
         // АВТОРИЗАЦІЯ ТА СТВОРЕННЯ АКАУНТУ ДИСПЕТЧЕРА
         // =========================================================================
+        // АВТОРИЗАЦІЯ (РЕДАКТОР / ВІДВІДУВАЧ), ПРАВА ДОСТУПУ ТА СИНХРОНІЗАЦІЯ ПРИСТРОЇВ
+        // =========================================================================
         function hashPasswordSimple(pw) {
             let h = 2166136261;
             for (let i = 0; i < pw.length; i++) {
@@ -4992,15 +5273,295 @@
             return (h >>> 0).toString(16);
         }
 
+        function encodeUnicodeBase64(str) {
+            return btoa(unescape(encodeURIComponent(str)));
+        }
+
+        function decodeUnicodeBase64(b64) {
+            return decodeURIComponent(escape(atob(b64)));
+        }
+
         function loadAuthState() {
             try {
                 const rawUsers = localStorage.getItem(STORAGE_KEY_AUTH_USERS);
                 authUsers = rawUsers ? (JSON.parse(rawUsers) || []) : [];
+                authUsers = authUsers.map(u => ({
+                    ...u,
+                    role: u.role === 'Диспетчер' ? 'Редактор' : (u.role || 'Відвідувач'),
+                    permissions: u.role === 'Редактор' || u.role === 'Диспетчер'
+                        ? { ...FULL_EDITOR_PERMISSIONS }
+                        : { ...DEFAULT_VISITOR_PERMISSIONS, ...(u.permissions || {}) }
+                }));
+
+                let savedCode = localStorage.getItem(STORAGE_KEY_EDITOR_CODE);
+                if (!savedCode) {
+                    savedCode = 'ED-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+                    localStorage.setItem(STORAGE_KEY_EDITOR_CODE, savedCode);
+                }
+                editorInviteCode = savedCode;
+
                 const rawSess = sessionStorage.getItem(STORAGE_KEY_AUTH_SESSION);
                 activeSession = rawSess ? JSON.parse(rawSess) : null;
+                if (activeSession && activeSession.role === 'Диспетчер') {
+                    activeSession.role = 'Редактор';
+                }
             } catch (e) {
                 authUsers = [];
                 activeSession = null;
+            }
+        }
+
+        function saveAuthUsersToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_AUTH_USERS, JSON.stringify(authUsers));
+                localStorage.setItem(STORAGE_KEY_EDITOR_CODE, editorInviteCode);
+            } catch (e) { /* ignore */ }
+            syncSharedStateToCloud();
+        }
+
+        function onRegRoleChange(role) {
+            const wrap = document.getElementById('reg-editor-code-wrap');
+            if (!wrap) return;
+            if (role === 'Редактор') {
+                wrap.classList.remove('hidden');
+            } else {
+                wrap.classList.add('hidden');
+            }
+        }
+
+        function toggleQuickDeviceCodeLogin() {
+            const box = document.getElementById('quick-device-key-box');
+            box?.classList.toggle('hidden');
+        }
+
+        function buildAccountTransferKeyForUser(userObj) {
+            const payload = {
+                v: 1,
+                user: userObj,
+                editorInviteCode: userObj.role === 'Редактор' ? editorInviteCode : undefined
+            };
+            return 'DISP-KEY-' + encodeUnicodeBase64(JSON.stringify(payload));
+        }
+
+        function copyCurrentAccountTransferKey() {
+            if (!activeSession) return;
+            const userObj = authUsers.find(
+                u => u.username.toLowerCase() === activeSession.username.toLowerCase() && u.role === activeSession.role
+            );
+            if (!userObj) return;
+            const keyStr = buildAccountTransferKeyForUser(userObj);
+            const ta = document.createElement('textarea');
+            ta.value = keyStr;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            showToast('Ключ акаунту скопійовано! Вставте його на іншому пристрої для входу без реєстрації.');
+        }
+
+        function copyUserTransferKeyById(userId) {
+            const userObj = authUsers.find(u => u.id === userId);
+            if (!userObj) return;
+            const keyStr = buildAccountTransferKeyForUser(userObj);
+            const ta = document.createElement('textarea');
+            ta.value = keyStr;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            showToast(`Ключ входу для «${userObj.username}» скопійовано`);
+        }
+
+        function importDeviceAccountKey() {
+            const inp = document.getElementById('quick-device-key-input');
+            const raw = (inp?.value || '').trim();
+            if (!raw.startsWith('DISP-KEY-')) {
+                showAuthAlert('Невірний формат ключа. Ключ має починатися з DISP-KEY-...');
+                return;
+            }
+            try {
+                const parsed = JSON.parse(decodeUnicodeBase64(raw.slice('DISP-KEY-'.length)));
+                if (!parsed || !parsed.user || !parsed.user.username) {
+                    throw new Error('bad payload');
+                }
+                const importedUser = parsed.user;
+                const idx = authUsers.findIndex(
+                    u => u.username.toLowerCase() === importedUser.username.toLowerCase() && u.role === importedUser.role
+                );
+                if (idx >= 0) {
+                    authUsers[idx] = { ...authUsers[idx], ...importedUser };
+                } else {
+                    authUsers.push(importedUser);
+                }
+                if (parsed.editorInviteCode) {
+                    editorInviteCode = parsed.editorInviteCode;
+                }
+                saveAuthUsersToStorage();
+
+                activeSession = { role: importedUser.role, username: importedUser.username, loggedInAt: Date.now() };
+                sessionStorage.setItem(STORAGE_KEY_AUTH_SESSION, JSON.stringify(activeSession));
+                if (inp) inp.value = '';
+                applyAuthGateState();
+                showToast(`Успішний вхід з нового пристрою як ${importedUser.role}: ${importedUser.username}`);
+            } catch (e) {
+                showAuthAlert('Не вдалося розпізнати ключ акаунту. Перевірте, чи повністю він скопійований.');
+            }
+        }
+
+        function copyEditorInviteCode() {
+            const ta = document.createElement('textarea');
+            ta.value = editorInviteCode;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            showToast('Код реєстрації Редактора скопійовано');
+        }
+
+        function toggleVisitorPermission(userId, permKey, value) {
+            if (activeSession?.role !== 'Редактор') return;
+            const u = authUsers.find(x => x.id === userId);
+            if (!u || u.role === 'Редактор') return;
+            if (!u.permissions) u.permissions = { ...DEFAULT_VISITOR_PERMISSIONS };
+            u.permissions[permKey] = !!value;
+            if (permKey === 'editDispatch' && value) u.permissions.viewDispatch = true;
+            if (permKey === 'editMap' && value) u.permissions.viewMap = true;
+            if (permKey === 'editCustomMap' && value) u.permissions.viewCustomMap = true;
+            saveAuthUsersToStorage();
+            renderUsersPermissionsTable();
+            showToast(`Права для «${u.username}» оновлено`);
+        }
+
+        function deleteRegisteredUser(userId) {
+            if (activeSession?.role !== 'Редактор') return;
+            const target = authUsers.find(x => x.id === userId);
+            if (!target) return;
+            if (target.username.toLowerCase() === activeSession.username.toLowerCase() && target.role === activeSession.role) {
+                showToast('Не можна видалити власний активний акаунт Редактора', 'error');
+                return;
+            }
+            authUsers = authUsers.filter(x => x.id !== userId);
+            saveAuthUsersToStorage();
+            renderUsersPermissionsTable();
+            showToast(`Користувача «${target.username}» видалено`);
+        }
+
+        function renderUsersPermissionsTable() {
+            const tbody = document.getElementById('users-permissions-tbody');
+            const empty = document.getElementById('users-permissions-empty');
+            const codeEl = document.getElementById('editor-invite-code-display');
+            if (codeEl) codeEl.textContent = editorInviteCode;
+            if (!tbody) return;
+
+            if (authUsers.length === 0) {
+                tbody.innerHTML = '';
+                empty?.classList.remove('hidden');
+                return;
+            }
+            empty?.classList.add('hidden');
+
+            tbody.innerHTML = authUsers.map(u => {
+                const isEd = u.role === 'Редактор';
+                const p = isEd ? FULL_EDITOR_PERMISSIONS : { ...DEFAULT_VISITOR_PERMISSIONS, ...(u.permissions || {}) };
+                const cb = (key) => isEd
+                    ? '<span class="text-emerald-600 font-bold">✓</span>'
+                    : `<input type="checkbox" ${p[key] ? 'checked' : ''} onchange="toggleVisitorPermission('${u.id}', '${key}', this.checked)" class="rounded text-blue-600 cursor-pointer">`;
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHTML(u.username)}</td>
+                        <td class="py-2.5 px-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isEd ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}">
+                                ${escapeHTML(u.role)}
+                            </span>
+                        </td>
+                        <td class="py-2.5 px-2 text-center">${cb('viewDispatch')}</td>
+                        <td class="py-2.5 px-2 text-center">${cb('editDispatch')}</td>
+                        <td class="py-2.5 px-2 text-center">${cb('viewMap')}</td>
+                        <td class="py-2.5 px-2 text-center">${cb('editMap')}</td>
+                        <td class="py-2.5 px-2 text-center">${cb('viewCustomMap')}</td>
+                        <td class="py-2.5 px-2 text-center">${cb('editCustomMap')}</td>
+                        <td class="py-2.5 px-2 text-center">${cb('viewArrivals')}</td>
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+                            <button type="button" onclick="copyUserTransferKeyById('${u.id}')" title="Скопіювати ключ входу для цього користувача"
+                                class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-[11px] font-semibold">
+                                Ключ
+                            </button>
+                            ${!isEd ? `<button type="button" onclick="deleteRegisteredUser('${u.id}')" class="px-2 py-1 text-red-600 hover:bg-red-50 rounded text-[11px]">✕</button>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function applyRolePermissionsToUI() {
+            const perms = getActiveUserPermissions();
+            const isVisitor = activeSession && activeSession.role === 'Відвідувач';
+
+            const banner = document.getElementById('visitor-readonly-banner');
+            const summaryEl = document.getElementById('visitor-granted-summary');
+            if (isVisitor) {
+                banner?.classList.remove('hidden');
+                const allowedLabels = [];
+                if (perms.viewDispatch) allowedLabels.push(perms.editDispatch ? 'Наряди (ред.)' : 'Наряди (перегляд)');
+                if (perms.viewMap) allowedLabels.push(perms.editMap ? 'Карта Житомира (ред.)' : 'Карта Житомира (перегляд)');
+                if (perms.viewCustomMap) allowedLabels.push(perms.editCustomMap ? 'Своя карта (ред.)' : 'Своя карта (перегляд)');
+                if (summaryEl) summaryEl.textContent = 'Доступно: ' + (allowedLabels.join(' • ') || 'Базовий перегляд');
+            } else {
+                banner?.classList.add('hidden');
+            }
+
+            const editorPanel = document.getElementById('editor-permissions-panel');
+            if (activeSession?.role === 'Редактор') {
+                editorPanel?.classList.remove('hidden');
+                renderUsersPermissionsTable();
+            } else {
+                editorPanel?.classList.add('hidden');
+            }
+
+            const navPermMap = {
+                'nav-btn-dispatch': perms.viewDispatch,
+                'nav-btn-map': perms.viewMap,
+                'nav-btn-custommap': perms.viewCustomMap,
+                'nav-btn-arrivals': perms.viewArrivals,
+                'nav-btn-alerts': perms.viewAlerts,
+                'nav-btn-fleet': perms.viewFleet
+            };
+            Object.entries(navPermMap).forEach(([btnId, allowed]) => {
+                const btn = document.getElementById(btnId);
+                if (!btn) return;
+                if (allowed) btn.classList.remove('hidden');
+                else btn.classList.add('hidden');
+            });
+
+            document.querySelectorAll('[data-perm-edit]').forEach(el => {
+                const scope = el.dataset.permEdit;
+                let canEdit = false;
+                if (scope === 'dispatch') canEdit = perms.editDispatch;
+                else if (scope === 'map') canEdit = perms.editMap;
+                else if (scope === 'custommap') canEdit = perms.editCustomMap;
+                else if (scope === 'fleet') canEdit = perms.viewFleet && activeSession?.role === 'Редактор';
+                else if (scope === 'any_map') canEdit = perms.editMap || perms.editCustomMap;
+
+                if (canEdit) el.classList.remove('hidden');
+                else el.classList.add('hidden');
+            });
+
+            const secOrder = [
+                { sec: 'dispatch', ok: perms.viewDispatch },
+                { sec: 'map', ok: perms.viewMap },
+                { sec: 'custommap', ok: perms.viewCustomMap },
+                { sec: 'arrivals', ok: perms.viewArrivals },
+                { sec: 'alerts', ok: perms.viewAlerts },
+                { sec: 'fleet', ok: perms.viewFleet },
+                { sec: 'settings', ok: true }
+            ];
+            const activeSecEl = ['dispatch', 'map', 'custommap', 'arrivals', 'alerts', 'fleet', 'settings']
+                .find(s => !document.getElementById(`section-${s}`)?.classList.contains('hidden'));
+            const activeAllowed = secOrder.find(x => x.sec === activeSecEl)?.ok;
+            if (!activeAllowed) {
+                const firstOk = secOrder.find(x => x.ok)?.sec || 'settings';
+                switchMainSection(firstOk);
             }
         }
 
@@ -5031,13 +5592,14 @@
                 regForm?.classList.add('hidden');
                 if (tabLogin) tabLogin.className = 'py-2 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-2xs transition-all';
                 if (tabReg) tabReg.className = 'py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
-                if (sub) sub.textContent = 'Вхід до робочого місця чергового диспетчера';
+                if (sub) sub.textContent = 'Вхід як Редактор або Відвідувач';
             } else {
                 regForm?.classList.remove('hidden');
                 loginForm?.classList.add('hidden');
                 if (tabReg) tabReg.className = 'py-2 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-2xs transition-all';
                 if (tabLogin) tabLogin.className = 'py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all';
-                if (sub) sub.textContent = 'Створення нового облікового запису диспетчера';
+                if (sub) sub.textContent = 'Створення облікового запису Редактора або Відвідувача';
+                onRegRoleChange(document.getElementById('reg-role')?.value || 'Редактор');
             }
         }
 
@@ -5055,6 +5617,8 @@
                     badge.textContent = `${activeSession.role}: ${activeSession.username}`;
                     badge.classList.remove('hidden');
                 }
+                applyRolePermissionsToUI();
+                renderTable();
             } else {
                 activeSession = null;
                 sessionStorage.removeItem(STORAGE_KEY_AUTH_SESSION);
@@ -5064,7 +5628,7 @@
 
                 if (authUsers.length === 0) {
                     switchAuthTab('register');
-                    showAuthAlert('Акаунтів ще немає. Створіть логін та пароль диспетчера, щоб увійти на сайт.', false);
+                    showAuthAlert('Акаунтів ще немає. Створіть перший акаунт Редактора, щоб керувати сайтом і відвідувачами.', false);
                 } else {
                     switchAuthTab('login');
                 }
@@ -5078,7 +5642,7 @@
             const pwEl = document.getElementById('login-password');
             if (pwEl) pwEl.value = '';
             applyAuthGateState();
-            showToast('Ви вийшли з акаунту диспетчера', 'info');
+            showToast('Ви вийшли з акаунту', 'info');
         }
 
         function setupAuthListeners() {
@@ -5099,7 +5663,7 @@
                 );
 
                 if (!user) {
-                    showAuthAlert('Такого логіну не знайдено. Перейдіть на вкладку «Створити акаунт», щоб зареєструватися.');
+                    showAuthAlert(`Акаунт «${username}» з роллю «${role}» не знайдено. Зареєструйтесь або підключіть ключ з іншого пристрою.`);
                     return;
                 }
 
@@ -5121,6 +5685,7 @@
                 const username = document.getElementById('reg-username').value.trim();
                 const password = document.getElementById('reg-password').value;
                 const confirmPw = document.getElementById('reg-password-confirm').value;
+                const secretCode = (document.getElementById('reg-editor-secret')?.value || '').trim();
 
                 if (username.length < 2) {
                     showAuthAlert('Логін має містити щонайменше 2 символи.');
@@ -5134,8 +5699,15 @@
                     showAuthAlert('Паролі не співпадають.');
                     return;
                 }
+
+                const existingEditors = authUsers.filter(u => u.role === 'Редактор');
+                if (role === 'Редактор' && existingEditors.length > 0 && secretCode !== editorInviteCode) {
+                    showAuthAlert('Вже існує Редактор. Для створення ще одного Редактора введіть його код реєстрації або оберіть роль «Відвідувач».');
+                    return;
+                }
+
                 if (authUsers.some(u => u.username.toLowerCase() === username.toLowerCase() && u.role === role)) {
-                    showAuthAlert('Диспетчер з таким логіном уже існує. Оберіть інший логін або увійдіть.');
+                    showAuthAlert(`Користувач «${username}» з роллю «${role}» уже існує. Увійдіть на вкладці «Увійти».`);
                     return;
                 }
 
@@ -5144,17 +5716,130 @@
                     role,
                     username,
                     passwordHash: hashPasswordSimple(password),
+                    permissions: role === 'Редактор' ? { ...FULL_EDITOR_PERMISSIONS } : { ...DEFAULT_VISITOR_PERMISSIONS },
                     createdAt: new Date().toISOString()
                 };
                 authUsers.push(newUser);
-                localStorage.setItem(STORAGE_KEY_AUTH_USERS, JSON.stringify(authUsers));
+                saveAuthUsersToStorage();
 
                 activeSession = { role, username, loggedInAt: Date.now() };
                 sessionStorage.setItem(STORAGE_KEY_AUTH_SESSION, JSON.stringify(activeSession));
                 document.getElementById('auth-register-form').reset();
                 applyAuthGateState();
-                showToast(`Акаунт диспетчера «${username}» створено!`);
+                showToast(`Обліковий запис (${role}: ${username}) створено!`);
             });
+        }
+
+        // =========================================================================
+        // ХМАРНА СИНХРОНІЗАЦІЯ МІЖ ПРИСТРОЯМИ (АКАУНТИ, ПРАВА, НАРЯДИ, КАРТИ)
+        // =========================================================================
+        async function initCloudSyncIfAvailable() {
+            const badge = document.getElementById('header-cloud-sync-badge');
+            if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                if (badge) {
+                    badge.textContent = 'ЛОКАЛЬНО + КЛЮЧ';
+                    badge.title = 'Для входу з іншого пристрою використовуйте «Ключ пристрою»';
+                }
+                return;
+            }
+            try {
+                const cfg = JSON.parse(__firebase_config);
+                cloudAppId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                const { initializeApp } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+                const { getAuth, signInAnonymously, signInWithCustomToken } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+                const { getFirestore, doc, setDoc, onSnapshot } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+
+                const app = initializeApp(cfg);
+                cloudAuth = getAuth(app);
+                cloudDb = getFirestore(app);
+                window._firestoreHelpers = { doc, setDoc };
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(cloudAuth, __initial_auth_token);
+                    cloudUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(cloudAuth);
+                    cloudUser = cred.user;
+                }
+
+                if (!cloudUser) return;
+                cloudSyncReady = true;
+                if (badge) {
+                    badge.textContent = 'ХМАРА ОНЛАЙН';
+                    badge.className = 'px-2 py-1 rounded-lg text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                    badge.title = 'Синхронізація акаунтів, прав та карт між пристроями активна';
+                }
+
+                const sharedDocRef = doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'dispatcher_shared_state', 'main');
+                onSnapshot(sharedDocRef, (snap) => {
+                    if (!snap.exists()) {
+                        syncSharedStateToCloud();
+                        return;
+                    }
+                    const data = snap.data();
+                    if (!data) return;
+                    isApplyingRemoteSnapshot = true;
+                    try {
+                        if (Array.isArray(data.authUsers)) {
+                            authUsers = data.authUsers;
+                            localStorage.setItem(STORAGE_KEY_AUTH_USERS, JSON.stringify(authUsers));
+                        }
+                        if (data.editorInviteCode) {
+                            editorInviteCode = data.editorInviteCode;
+                            localStorage.setItem(STORAGE_KEY_EDITOR_CODE, editorInviteCode);
+                        }
+                        if (data.allDispatchesJson) {
+                            allDispatches = JSON.parse(data.allDispatchesJson);
+                            localStorage.setItem(STORAGE_KEY_DISPATCH, data.allDispatchesJson);
+                        }
+                        if (data.fleetCatalogJson) {
+                            fleetCatalog = JSON.parse(data.fleetCatalogJson);
+                            localStorage.setItem(STORAGE_KEY_FLEET, data.fleetCatalogJson);
+                        }
+                        if (data.routeCatalogJson) {
+                            routeCatalog = JSON.parse(data.routeCatalogJson);
+                            localStorage.setItem(STORAGE_KEY_ROUTES, data.routeCatalogJson);
+                        }
+                        if (data.routeStopsMapJson) {
+                            routeStopsMap = normalizeRouteStopsMap(JSON.parse(data.routeStopsMapJson));
+                            localStorage.setItem(STORAGE_KEY_ROUTE_STOPS, data.routeStopsMapJson);
+                        }
+                        if (data.customMapDataJson) {
+                            customMapData = JSON.parse(data.customMapDataJson);
+                            localStorage.setItem(STORAGE_KEY_CUSTOM_MAP, data.customMapDataJson);
+                        }
+                        if (activeSession) {
+                            applyAuthGateState();
+                        }
+                    } finally {
+                        isApplyingRemoteSnapshot = false;
+                    }
+                }, (err) => {
+                    console.warn('Cloud snapshot warning:', err);
+                });
+            } catch (e) {
+                console.warn('Cloud sync init skipped:', e);
+            }
+        }
+
+        async function syncSharedStateToCloud() {
+            if (!cloudSyncReady || !cloudUser || !cloudDb || isApplyingRemoteSnapshot || !window._firestoreHelpers) return;
+            try {
+                const { doc, setDoc } = window._firestoreHelpers;
+                const sharedDocRef = doc(cloudDb, 'artifacts', cloudAppId, 'public', 'data', 'dispatcher_shared_state', 'main');
+                await setDoc(sharedDocRef, {
+                    updatedAt: new Date().toISOString(),
+                    authUsers,
+                    editorInviteCode,
+                    allDispatchesJson: JSON.stringify(allDispatches),
+                    fleetCatalogJson: JSON.stringify(fleetCatalog),
+                    routeCatalogJson: JSON.stringify(routeCatalog),
+                    routeStopsMapJson: JSON.stringify(routeStopsMap),
+                    customMapDataJson: JSON.stringify(customMapData)
+                }, { merge: true });
+            } catch (e) {
+                console.warn('Cloud sync write skipped:', e);
+            }
         }
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -5162,6 +5847,7 @@
             loadAuthState();
             setupAuthListeners();
             applyAuthGateState();
+            initCloudSyncIfAvailable();
 
             const dateInput = document.getElementById('dispatch-date');
             if (dateInput) dateInput.value = currentDate;
@@ -5182,6 +5868,10 @@
 
             document.getElementById('custom-alert-form')?.addEventListener('submit', (e) => {
                 e.preventDefault();
+                if (!hasPermission('editDispatch')) {
+                    showToast('У режимі відвідувача не можна надсилати сповіщення', 'error');
+                    return;
+                }
                 const kind = document.getElementById('custom-alert-type').value;
                 const board = document.getElementById('custom-alert-board').value.trim();
                 const msg = document.getElementById('custom-alert-msg').value.trim();
