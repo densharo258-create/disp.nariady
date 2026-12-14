@@ -377,7 +377,7 @@
                             class="time-mask-input w-full px-2 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono font-semibold text-sm text-center">
                     </div>
                 </div>
-                <div class="lg:col-span-2">
+                <div class="lg:col-span-4">
                     <label for="input-note" class="block text-xs font-semibold text-slate-600 mb-1">Водій / Примітка</label>
                     <input type="text" id="input-note" list="driver-suggestions" placeholder="ПІБ водія..."
                         class="w-full px-2.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900">
@@ -693,42 +693,55 @@
         <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="text-base font-bold text-slate-900">Журнал прибуття на зупинки</h2>
-                <div class="flex gap-2">
-                    <label class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-100 px-3 py-1.5 rounded-xl">
-                        <input type="checkbox" id="arrivals-toast-toggle" checked><span>Сповіщення</span>
+                <div class="flex flex-wrap gap-2 items-center">
+                    <label class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-100 px-3 py-1.5 rounded-xl cursor-pointer">
+                        <input type="checkbox" id="arrivals-toast-toggle" checked>
+                        <span>Спливаючі сповіщення</span>
                     </label>
-                    <input type="text" id="arrivals-filter-board" oninput="renderArrivalsFeed()" placeholder="Пошук..." class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
-                    <button type="button" data-perm-edit="dispatch" onclick="clearArrivalsLog()" class="px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 rounded-xl text-xs font-semibold">Очистити</button>
+                    <input type="text" id="arrivals-filter-board" oninput="renderArrivalsFeed()" placeholder="Фільтр за бортом / зупинкою..." class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs">
+                    <button type="button" onclick="clearArrivalsLog()" class="px-3 py-1.5 text-xs font-semibold bg-red-50 text-red-600 border border-red-200 rounded-xl">Очистити журнал</button>
                 </div>
             </div>
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
                 <table class="w-full text-left border-collapse text-xs">
                     <thead>
-                        <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
-                            <th class="py-2.5 px-4">Час</th><th class="py-2.5 px-4">Борт</th><th class="py-2.5 px-4">Маршрут</th>
-                            <th class="py-2.5 px-4">Зупинка</th><th class="py-2.5 px-4">За розкладом</th><th class="py-2.5 px-4">Фактично</th>
-                            <th class="py-2.5 px-4">Відхилення</th><th class="py-2.5 px-4">Карта</th>
+                        <tr class="bg-slate-100 border-b text-[10px] font-bold uppercase text-slate-600">
+                            <th class="py-2.5 px-4">Час фіксації</th>
+                            <th class="py-2.5 px-4">Борт №</th>
+                            <th class="py-2.5 px-4">Маршрут</th>
+                            <th class="py-2.5 px-4">Зупинка</th>
+                            <th class="py-2.5 px-4">За планом</th>
+                            <th class="py-2.5 px-4">Фактично</th>
+                            <th class="py-2.5 px-4">Відхилення</th>
+                            <th class="py-2.5 px-4">Карта</th>
                         </tr>
                     </thead>
                     <tbody id="arrivals-table-body" class="divide-y divide-slate-200"></tbody>
                 </table>
-                <div id="arrivals-empty-state" class="p-6 text-center text-xs text-slate-400">Прибуттів поки немає.</div>
+                <div id="arrivals-empty-state" class="p-6 text-center text-xs text-slate-400">Фіксацій прибуття ще немає. Запустіть рух на Карті Житомира або Своїй карті.</div>
             </div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-3">
-            <h3 class="text-sm font-bold text-slate-900">Рейтинг дотримання графіка</h3>
+
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
+            <h3 class="text-sm font-bold text-slate-900">Рейтинг пунктуальності водіїв та рухомого складу</h3>
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
                 <table class="w-full text-left border-collapse text-xs">
                     <thead>
-                        <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
-                            <th class="py-2.5 px-4">№</th><th class="py-2.5 px-4">Борт</th><th class="py-2.5 px-4">Маршрут</th>
-                            <th class="py-2.5 px-4">Водій</th><th class="py-2.5 px-4 text-center">Зупинок</th><th class="py-2.5 px-4 text-center">Вчасно</th>
-                            <th class="py-2.5 px-4 text-center">Запізнення</th><th class="py-2.5 px-4 text-center">Нагін</th><th class="py-2.5 px-4 text-center">Пунктуальність</th>
+                        <tr class="bg-slate-100 border-b text-[10px] font-bold uppercase text-slate-600">
+                            <th class="py-2.5 px-4 w-10">#</th>
+                            <th class="py-2.5 px-4">Борт №</th>
+                            <th class="py-2.5 px-4">Маршрут</th>
+                            <th class="py-2.5 px-4">Водій</th>
+                            <th class="py-2.5 px-4 text-center">Відміток</th>
+                            <th class="py-2.5 px-4 text-center">Вчасно</th>
+                            <th class="py-2.5 px-4 text-center">Запізнення</th>
+                            <th class="py-2.5 px-4 text-center">Раніше</th>
+                            <th class="py-2.5 px-4 text-center">Пунктуальність</th>
                         </tr>
                     </thead>
                     <tbody id="punctuality-rating-tbody" class="divide-y divide-slate-200"></tbody>
                 </table>
-                <div id="punctuality-rating-empty" class="p-5 text-center text-xs text-slate-400">Рейтинг порожній.</div>
+                <div id="punctuality-rating-empty" class="p-6 text-center text-xs text-slate-400">Недостатньо даних для побудови рейтингу.</div>
             </div>
         </div>
     </section>
@@ -737,49 +750,149 @@
     <section id="section-alerts" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 no-print">
         <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <h2 class="text-base font-bold text-slate-900">Віка коли хєси — Події підприємства (<span id="alerts-total-count">0</span>)</h2>
-                <div class="flex gap-2">
-                    <button type="button" onclick="markAllAlertsRead()" class="px-3 py-1.5 bg-slate-100 rounded-xl text-xs font-semibold">Прочитати все</button>
-                    <button type="button" data-perm-edit="dispatch" onclick="clearAlertsFeed()" class="px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 rounded-xl text-xs font-semibold">Очистити</button>
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Віка коли хєси — Журнал подій та позаштатних ситуацій</h2>
+                    <p class="text-xs text-slate-500">Автоматичні повідомлення про поломки, резерв, прибуття нового ТЗ та списання (<span id="alerts-total-count" class="font-mono font-bold">0</span>)</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="triggerRandomIncidentEvent()" class="px-3 py-1.5 text-xs font-bold bg-amber-400 hover:bg-amber-500 text-slate-950 rounded-xl">+ Випадковий хєс (Trancity)</button>
+                    <button type="button" onclick="markAllAlertsRead()" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-xl">Позначити прочитаними</button>
+                    <button type="button" onclick="clearAlertsFeed()" class="px-3 py-1.5 text-xs font-semibold bg-red-50 text-red-600 border border-red-200 rounded-xl">Очистити</button>
                 </div>
             </div>
-            <form id="custom-alert-form" data-perm-edit="dispatch" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-                <select id="custom-alert-type" class="sm:col-span-3 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold">
-                    <option value="custom">Подія / Хєс</option><option value="arrival">Прибуття ТЗ</option><option value="repair">Ремонт</option><option value="writeoff">Списання</option><option value="reserve">Резерв</option>
-                </select>
-                <input type="text" id="custom-alert-board" placeholder="Борт №" class="sm:col-span-2 px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono text-xs">
-                <input type="text" id="custom-alert-msg" required placeholder="Текст повідомлення..." class="sm:col-span-5 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs">
-                <button type="submit" class="sm:col-span-2 py-2 px-3 bg-rose-600 text-white font-bold text-xs rounded-xl">Надіслати</button>
-                <div class="sm:col-span-12 flex justify-between items-center pt-1">
-                    <input type="text" id="alerts-search-query" oninput="renderAlertsFeed()" placeholder="Пошук у «Віка коли хєси» за бортом або текстом..." class="flex-1 mr-2 px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs">
-                    <button type="button" onclick="triggerRandomIncidentEvent()" class="px-3 py-1.5 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs rounded-xl shrink-0">⚡ Випадковий хєс на лінії</button>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="setAlertFilter('all', this)" class="alert-filter-btn px-2.5 py-1 rounded-lg font-bold bg-blue-600 text-white">Усі</button>
+                    <button type="button" onclick="setAlertFilter('repair', this)" class="alert-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-white border">Ремонт / Хєс</button>
+                    <button type="button" onclick="setAlertFilter('reserve', this)" class="alert-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-white border">Резерв</button>
+                    <button type="button" onclick="setAlertFilter('arrival', this)" class="alert-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-white border">Новий ТЗ</button>
+                    <button type="button" onclick="setAlertFilter('writeoff', this)" class="alert-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-white border">Списання</button>
                 </div>
+                <input type="text" id="alerts-search-query" oninput="renderAlertsFeed()" placeholder="Пошук за бортом або текстом..." class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs">
+            </div>
+
+            <form id="custom-alert-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs">
+                <select id="custom-alert-type" class="sm:col-span-3 px-3 py-2 bg-white border border-slate-300 rounded-xl font-semibold">
+                    <option value="repair">Поломка / В ремонті</option>
+                    <option value="reserve">Вихід з резерву</option>
+                    <option value="arrival">Прибуття нового ТЗ</option>
+                    <option value="writeoff">Списання ТЗ</option>
+                </select>
+                <input type="text" id="custom-alert-board" placeholder="Борт № (напр. 104)" class="sm:col-span-2 px-3 py-2 bg-white border border-slate-300 rounded-xl font-mono font-bold">
+                <input type="text" id="custom-alert-msg" required placeholder="Опис події для диспетчерської..." class="sm:col-span-5 px-3 py-2 bg-white border border-slate-300 rounded-xl">
+                <button type="submit" class="sm:col-span-2 py-2 px-3 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl">Надіслати</button>
             </form>
+
             <div id="alerts-feed-list" class="space-y-2 max-h-96 overflow-y-auto"></div>
-            <div id="alerts-empty-state" class="hidden p-6 text-center text-xs text-slate-400">Подій поки немає.</div>
+            <div id="alerts-empty-state" class="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Подій поки немає. Натисніть «+ Випадковий хєс» або додайте повідомлення через форму вище.</div>
         </div>
     </section>
 
-    <!-- РОЗДІЛ 6: ДОВІДНИКИ -->
+    <!-- РОЗДІЛ 6: ДОВІДНИКИ (РУХОМИЙ СКЛАД, СТАНИ ТЗ, МАРШРУТИ, ВОДІЇ, ШАБЛОНИ РОЗКЛАДІВ) -->
     <section id="section-fleet" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 no-print">
         <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <h2 class="text-base font-bold text-slate-900">Рухомий склад (<span id="tab-vehicles-count">0</span>)</h2>
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Рухомий склад (<span id="tab-vehicles-count">0</span> ТЗ)</h2>
+                    <p class="text-xs text-slate-500">Додавайте борти та змінюйте їхній стан («На ходу», «Резерв», «В ремонті») прямо в таблиці.</p>
+                </div>
                 <form id="fleet-add-form" class="flex flex-wrap gap-2 text-xs">
-                    <input type="text" id="fleet-board" required placeholder="Борт №" class="px-3 py-1.5 bg-slate-50 border rounded-xl font-mono font-bold">
-                    <input type="text" id="fleet-model" placeholder="Модель ТЗ" class="px-3 py-1.5 bg-slate-50 border rounded-xl">
-                    <select id="fleet-status" class="px-2.5 py-1.5 bg-slate-50 border rounded-xl font-semibold">
+                    <input type="text" id="fleet-board" required placeholder="Борт №" class="w-24 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold">
+                    <input type="text" id="fleet-model" placeholder="Модель (напр. Škoda 14Tr)" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl">
+                    <select id="fleet-status" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-semibold">
                         <option value="На ходу">На ходу</option>
                         <option value="Резерв">Резерв</option>
                         <option value="В ремонті">В ремонті</option>
                     </select>
-                    <button type="submit" class="px-3.5 py-1.5 bg-blue-600 text-white font-bold rounded-xl">+ Додати ТЗ</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl">+ Додати ТЗ</button>
                 </form>
             </div>
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
                 <table class="w-full text-left border-collapse text-xs">
-                    <thead><tr class="bg-slate-100 border-b text-[11px] font-bold uppercase text-slate-600"><th class="py-2.5 px-4">Борт №</th><th class="py-2.5 px-4">Модель</th><th class="py-2.5 px-4">Статус</th><th class="py-2.5 px-4 text-right">Дії</th></tr></thead>
+                    <thead>
+                        <tr class="bg-slate-100 border-b text-[11px] font-bold uppercase text-slate-600">
+                            <th class="py-2.5 px-4">Борт №</th>
+                            <th class="py-2.5 px-4">Модель</th>
+                            <th class="py-2.5 px-4">Стан ТЗ</th>
+                            <th class="py-2.5 px-4 text-right">Дії</th>
+                        </tr>
+                    </thead>
                     <tbody id="fleet-table-body" class="divide-y divide-slate-200"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold text-slate-900">Маршрути (<span id="tab-routes-count">0</span>)</h3>
+                    <form id="route-add-form" class="flex flex-wrap gap-2 text-xs">
+                        <input type="text" id="route-number" required placeholder="№ (напр. 1)" class="w-24 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-bold">
+                        <input type="text" id="route-name" placeholder="Напрямок / назва" class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl">
+                        <button type="submit" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">+ Маршрут</button>
+                    </form>
+                </div>
+                <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-64 overflow-y-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead><tr class="bg-slate-100 border-b text-[10px] font-bold uppercase text-slate-600"><th class="py-2 px-3">№</th><th class="py-2 px-3">Напрямок</th><th class="py-2 px-3 text-right">Дії</th></tr></thead>
+                        <tbody id="routes-table-body" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold text-slate-900">Водії (<span id="tab-drivers-count">0</span>)</h3>
+                    <form id="driver-add-form" class="flex flex-wrap gap-2 text-xs">
+                        <input type="text" id="driver-name" required placeholder="ПІБ водія" class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl">
+                        <input type="text" id="driver-route" placeholder="Маршрут" class="w-20 px-2 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-bold">
+                        <input type="text" id="driver-board" placeholder="Борт" class="w-20 px-2 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold">
+                        <button type="submit" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl">+ Водій</button>
+                    </form>
+                </div>
+                <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-64 overflow-y-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead><tr class="bg-slate-100 border-b text-[10px] font-bold uppercase text-slate-600"><th class="py-2 px-3">Водій</th><th class="py-2 px-3">Маршрут</th><th class="py-2 px-3">Борт</th><th class="py-2 px-3 text-right">Дії</th></tr></thead>
+                        <tbody id="drivers-table-body" class="divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900">Шаблони розкладів (<span id="tab-templates-count">0</span>)</h3>
+                    <p class="text-[11px] text-slate-500">Зберігайте типові виїзди/заїзди для маршруту й графіка та застосовуйте їх у наряд на поточну дату.</p>
+                </div>
+                <form id="template-add-form" class="flex flex-wrap gap-2 text-xs items-center">
+                    <input type="text" id="tpl-title" placeholder="Назва (напр. М-1 Гр.1)" class="px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl">
+                    <input type="text" id="tpl-route" required placeholder="Маршрут" class="w-20 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-bold">
+                    <input type="text" id="tpl-schedule" placeholder="Графік" class="w-20 px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-mono">
+                    <select id="tpl-shift" class="px-2 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-semibold">
+                        <option value="1 зміна">1 зміна</option>
+                        <option value="2 зміна">2 зміна</option>
+                        <option value="Денний">Денний</option>
+                    </select>
+                    <input type="text" id="tpl-time-out" maxlength="5" placeholder="06:00" class="time-mask-input w-16 px-2 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-mono text-center">
+                    <input type="text" id="tpl-time-in" maxlength="5" placeholder="15:00" class="time-mask-input w-16 px-2 py-1.5 bg-slate-50 border border-slate-300 rounded-xl font-mono text-center">
+                    <button type="submit" class="px-3 py-1.5 bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold rounded-xl">+ Шаблон</button>
+                </form>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-100 border-b text-[10px] font-bold uppercase text-slate-600">
+                            <th class="py-2 px-3">Назва</th>
+                            <th class="py-2 px-3">Маршрут</th>
+                            <th class="py-2 px-3">Графік</th>
+                            <th class="py-2 px-3">Зміна</th>
+                            <th class="py-2 px-3">Час (Виїзд — Заїзд)</th>
+                            <th class="py-2 px-3 text-right">Дії</th>
+                        </tr>
+                    </thead>
+                    <tbody id="templates-table-body" class="divide-y divide-slate-200"></tbody>
                 </table>
             </div>
         </div>
@@ -1808,6 +1921,10 @@
         function openAutoDispatchModal() {
             document.getElementById('auto-target-date').textContent = formatDateUA(currentDate);
             autoSelectedPoolBoards = fleetCatalog.filter(v => v.status !== 'В ремонті').map(v => v.board);
+            const titleEl = document.getElementById('auto-fleet-status-title');
+            const descEl = document.getElementById('auto-fleet-status-desc');
+            if (titleEl) titleEl.textContent = `Доступно ТЗ у пулі: ${autoSelectedPoolBoards.length} од.`;
+            if (descEl) descEl.textContent = 'Машини зі статусом «В ремонті» автоматично виключені з випуску.';
             renderAutoSchemeTable();
             renderAutoPoolList();
             const m = document.getElementById('auto-dispatch-modal');
@@ -1990,7 +2107,13 @@
 
         function switchMainSection(sec) {
             const perms = getActiveUserPermissions();
-            const allowed = (sec === 'dispatch' && perms.viewDispatch) || (sec === 'map' && perms.viewMap) || (sec === 'custommap' && perms.viewCustomMap) || (sec === 'arrivals' && perms.viewArrivals) || (sec === 'alerts' && perms.viewAlerts) || (sec === 'fleet' && perms.viewFleet) || (sec === 'settings');
+            const allowed = (sec === 'dispatch' && perms.viewDispatch)
+                || (sec === 'map' && perms.viewMap)
+                || (sec === 'custommap' && perms.viewCustomMap)
+                || (sec === 'arrivals' && perms.viewArrivals)
+                || (sec === 'alerts' && perms.viewAlerts)
+                || (sec === 'fleet' && perms.viewFleet)
+                || (sec === 'settings');
             if (!allowed) { showToast('Немає прав для перегляду цього розділу', 'error'); return; }
             ['dispatch', 'map', 'custommap', 'arrivals', 'alerts', 'fleet', 'settings'].forEach(id => {
                 document.getElementById('section-' + id)?.classList.toggle('hidden', id !== sec);
@@ -2017,6 +2140,7 @@
                 updateDbStats();
                 if (activeSession?.role === 'Редактор') renderUsersPermissionsTable();
             }
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
         function switchDispatchView(mode) {
@@ -2058,14 +2182,129 @@
         function renderFleetTable() {
             const tbody = document.getElementById('fleet-table-body');
             if (!tbody) return;
-            tbody.innerHTML = fleetCatalog.map((v, i) => `
+            tbody.innerHTML = fleetCatalog.map((v, i) => {
+                const st = v.status || 'На ходу';
+                const badgeClass = st === 'В ремонті'
+                    ? 'bg-rose-100 text-rose-700 border-rose-200'
+                    : (st === 'Резерв' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-emerald-100 text-emerald-700 border-emerald-200');
+                return `
                 <tr>
                     <td class="py-2 px-4 font-mono font-bold">${escapeHTML(v.board)}</td>
-                    <td class="py-2 px-4">${escapeHTML(v.model || '—')}</td>
-                    <td class="py-2 px-4"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${v.status === 'В ремонті' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${escapeHTML(v.status || 'На ходу')}</span></td>
-                    <td class="py-2 px-4 text-right"><button type="button" onclick="fleetCatalog.splice(${i},1);saveFleetAndRoutes();renderFleetTable();" class="text-red-500 font-semibold">Видалити</button></td>
+                    <td class="py-2 px-4">
+                        <input type="text" value="${escapeHTML(v.model || '')}" placeholder="Модель ТЗ"
+                            onchange="updateFleetVehicleField(${i}, 'model', this.value)"
+                            class="w-full max-w-[220px] px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                    </td>
+                    <td class="py-2 px-4">
+                        <select onchange="updateFleetVehicleField(${i}, 'status', this.value)"
+                            class="px-2.5 py-1 border rounded-lg text-xs font-bold ${badgeClass}">
+                            <option value="На ходу" ${st === 'На ходу' ? 'selected' : ''}>На ходу</option>
+                            <option value="Резерв" ${st === 'Резерв' ? 'selected' : ''}>Резерв</option>
+                            <option value="В ремонті" ${st === 'В ремонті' ? 'selected' : ''}>В ремонті</option>
+                        </select>
+                    </td>
+                    <td class="py-2 px-4 text-right">
+                        <button type="button" onclick="fleetCatalog.splice(${i},1);saveFleetAndRoutes();renderFleetTable();" class="text-red-500 hover:text-red-700 font-semibold">Видалити</button>
+                    </td>
+                </tr>`;
+            }).join('') || '<tr><td colspan="4" class="py-4 text-center text-slate-400">Довідник ТЗ порожній. Додайте перший борт вище.</td></tr>';
+            renderRoutesTable();
+            renderDriversTable();
+            renderTemplatesTable();
+            refreshCatalogDatalists();
+            setupTimeMasks();
+        }
+        function updateFleetVehicleField(idx, field, val) {
+            const v = fleetCatalog[idx];
+            if (!v) return;
+            const prevStatus = v.status || 'На ходу';
+            v[field] = field === 'model' ? val.trim() : val;
+            saveFleetAndRoutes();
+            renderFleetTable();
+            if (field === 'status' && prevStatus !== v.status) {
+                if (v.status === 'В ремонті' || v.status === 'Резерв') {
+                    pushVikaAlert(v.status === 'В ремонті' ? 'repair' : 'reserve', v.board, `Статус ТЗ №${v.board} змінено на «${v.status}»`);
+                }
+                logDispatchAudit(`Змінено стан борту №${v.board}: ${prevStatus} → ${v.status}`);
+                showToast(`Борт №${v.board}: стан «${v.status}»`);
+            } else if (field === 'model') {
+                showToast(`Модель борту №${v.board} оновлено`);
+            }
+        }
+        function renderRoutesTable() {
+            const tbody = document.getElementById('routes-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = routeCatalog.map((r, i) => `
+                <tr>
+                    <td class="py-2 px-3 font-mono font-bold">№ ${escapeHTML(r.number)}</td>
+                    <td class="py-2 px-3 text-slate-700">${escapeHTML(r.name || '—')}</td>
+                    <td class="py-2 px-3 text-right">
+                        <button type="button" onclick="routeCatalog.splice(${i},1);saveFleetAndRoutes();renderRoutesTable();refreshCatalogDatalists();" class="text-red-500 hover:text-red-700 font-semibold">Видалити</button>
+                    </td>
                 </tr>
-            `).join('') || '<tr><td colspan="4" class="py-4 text-center text-slate-400">Довідник ТЗ порожній.</td></tr>';
+            `).join('') || '<tr><td colspan="3" class="py-3 text-center text-slate-400">Маршрутів поки немає.</td></tr>';
+        }
+        function renderDriversTable() {
+            const tbody = document.getElementById('drivers-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = driverCatalog.map((d, i) => `
+                <tr>
+                    <td class="py-2 px-3 font-semibold">${escapeHTML(d.name)}</td>
+                    <td class="py-2 px-3 font-mono">${d.route ? '№ ' + escapeHTML(d.route) : '—'}</td>
+                    <td class="py-2 px-3 font-mono font-bold">${escapeHTML(d.board || '—')}</td>
+                    <td class="py-2 px-3 text-right">
+                        <button type="button" onclick="driverCatalog.splice(${i},1);saveFleetAndRoutes();renderDriversTable();refreshCatalogDatalists();" class="text-red-500 hover:text-red-700 font-semibold">Видалити</button>
+                    </td>
+                </tr>
+            `).join('') || '<tr><td colspan="4" class="py-3 text-center text-slate-400">Водіїв поки немає.</td></tr>';
+        }
+        function renderTemplatesTable() {
+            const tbody = document.getElementById('templates-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = scheduleTemplates.map((t, i) => `
+                <tr>
+                    <td class="py-2 px-3 font-semibold">${escapeHTML(t.title || ('Шаблон #' + (i + 1)))}</td>
+                    <td class="py-2 px-3 font-mono font-bold">№ ${escapeHTML(t.route)}</td>
+                    <td class="py-2 px-3 font-mono">${escapeHTML(t.schedule || '1')}</td>
+                    <td class="py-2 px-3">${escapeHTML(t.shift || '1 зміна')}</td>
+                    <td class="py-2 px-3 font-mono">${escapeHTML(t.timeOut || '--:--')} — ${escapeHTML(t.timeIn || '--:--')}</td>
+                    <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">
+                        <button type="button" onclick="applyScheduleTemplateToCurrentDate(${i})" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg font-bold">Застосувати</button>
+                        <button type="button" onclick="scheduleTemplates.splice(${i},1);saveFleetAndRoutes();renderTemplatesTable();" class="text-red-500 hover:text-red-700 font-semibold">Видалити</button>
+                    </td>
+                </tr>
+            `).join('') || '<tr><td colspan="6" class="py-3 text-center text-slate-400">Шаблонів розкладів поки немає.</td></tr>';
+        }
+        function applyScheduleTemplateToCurrentDate(idx) {
+            if (!hasPermission('editDispatch')) { showToast('Немає прав редагування наряду', 'error'); return; }
+            const t = scheduleTemplates[idx];
+            if (!t) return;
+            const assignedDriver = driverCatalog.find(d => d.route === t.route)?.name || '';
+            const availableFleet = fleetCatalog.filter(v => v.status !== 'В ремонті');
+            const chosenBoard = driverCatalog.find(d => d.route === t.route && d.board)?.board || availableFleet[0]?.board || '101';
+            if (!allDispatches[currentDate]) allDispatches[currentDate] = [];
+            allDispatches[currentDate].push({
+                id: 'dp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                board: chosenBoard,
+                route: t.route,
+                schedule: t.schedule || '1',
+                shift: t.shift || '1 зміна',
+                timeOut: t.timeOut || '06:00',
+                timeIn: t.timeIn || '15:00',
+                lineStatus: 'На лінії',
+                breakMins: 0,
+                note: assignedDriver
+            });
+            saveDispatchData();
+            renderTable();
+            logDispatchAudit(`Застосовано шаблон «${t.title || 'М-' + t.route}» на ${currentDate}`);
+            showToast(`Шаблон застосовано до наряду на ${formatDateUA(currentDate)}`);
+        }
+        function refreshCatalogDatalists() {
+            const rDl = document.getElementById('route-suggestions');
+            if (rDl) rDl.innerHTML = routeCatalog.map(r => `<option value="${escapeHTML(r.number)}">${escapeHTML(r.name || '')}</option>`).join('');
+            const dDl = document.getElementById('driver-suggestions');
+            if (dDl) dDl.innerHTML = driverCatalog.map(d => `<option value="${escapeHTML(d.name)}">${d.route ? 'М-' + escapeHTML(d.route) : ''}</option>`).join('');
         }
         function exportDatabaseJSON() {
             const payload = { allDispatches, fleetCatalog, routeCatalog, driverCatalog, scheduleTemplates, routeStopsMap, customMapData, requisites, alertsFeed, arrivalsLog };
@@ -2183,6 +2422,15 @@
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
+        function setAlertFilter(filterKey, btnEl) {
+            activeAlertFilter = filterKey;
+            document.querySelectorAll('.alert-filter-btn').forEach(b => {
+                b.className = 'alert-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-white border';
+            });
+            if (btnEl) btnEl.className = 'alert-filter-btn px-2.5 py-1 rounded-lg font-bold bg-blue-600 text-white';
+            renderAlertsFeed();
+        }
+
         function saveAlertsFeed() {
             try { localStorage.setItem(STORAGE_KEY_ALERTS, JSON.stringify(alertsFeed)); } catch (_) {}
             updateAlertsBadge();
@@ -2209,7 +2457,8 @@
             const items = alertsFeed.filter(a => (activeAlertFilter === 'all' || a.kind === activeAlertFilter) && (!q || `${a.board || ''} ${a.message || ''} ${a.kind || ''}`.toLowerCase().includes(q)));
             const tot = document.getElementById('alerts-total-count'); if (tot) tot.textContent = String(items.length);
             document.getElementById('alerts-empty-state')?.classList.toggle('hidden', items.length > 0);
-            list.innerHTML = items.map(a => `<div class="p-3 rounded-xl border bg-slate-50 flex justify-between items-center text-xs"><div><strong>[${escapeHTML(a.kind)}]</strong> Борт <strong>${escapeHTML(a.board || '—')}</strong>: ${escapeHTML(a.message)}</div><span class="font-mono text-[10px] text-slate-400">${new Date(a.createdAt).toLocaleTimeString('uk-UA')}</span></div>`).join('');
+            const labels = { repair: 'Ремонт / Хєс', reserve: 'Резерв', arrival: 'Новий ТЗ', writeoff: 'Списання' };
+            list.innerHTML = items.map(a => `<div class="p-3 rounded-xl border ${a.unread ? 'bg-rose-50/40 border-rose-200' : 'bg-slate-50 border-slate-200'} flex justify-between items-center text-xs"><div><span class="px-2 py-0.5 rounded bg-white border font-bold mr-1.5">${escapeHTML(labels[a.kind] || a.kind)}</span> Борт <strong>${escapeHTML(a.board || '—')}</strong>: ${escapeHTML(a.message)}</div><span class="font-mono text-[10px] text-slate-400">${new Date(a.createdAt).toLocaleTimeString('uk-UA')}</span></div>`).join('');
         }
         function saveCustomMapData() { try { localStorage.setItem(STORAGE_KEY_CUSTOM_MAP, JSON.stringify(customMapData)); } catch (_) {} updateDbStats(); }
         function loadFromStorage() {
@@ -2231,6 +2480,9 @@
         function updateCatalogCounters() {
             const c = document.getElementById('nav-fleet-count'); if (c) c.textContent = String(fleetCatalog.length);
             const vc = document.getElementById('tab-vehicles-count'); if (vc) vc.textContent = String(fleetCatalog.length);
+            const rc = document.getElementById('tab-routes-count'); if (rc) rc.textContent = String(routeCatalog.length);
+            const dc = document.getElementById('tab-drivers-count'); if (dc) dc.textContent = String(driverCatalog.length);
+            const tc = document.getElementById('tab-templates-count'); if (tc) tc.textContent = String(scheduleTemplates.length);
         }
         function updateDbStats() {
             const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
@@ -2533,13 +2785,59 @@
                 showToast(`ТЗ №${board} додано до довідника`);
             });
 
+            document.getElementById('route-add-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const number = document.getElementById('route-number').value.trim();
+                const name = document.getElementById('route-name').value.trim();
+                if (!number) return;
+                routeCatalog.push({ number, name });
+                saveFleetAndRoutes(); renderRoutesTable(); refreshCatalogDatalists();
+                document.getElementById('route-number').value = '';
+                document.getElementById('route-name').value = '';
+                showToast(`Маршрут №${number} додано`);
+            });
+
+            document.getElementById('driver-add-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('driver-name').value.trim();
+                const route = document.getElementById('driver-route').value.trim();
+                const board = document.getElementById('driver-board').value.trim();
+                if (!name) return;
+                driverCatalog.push({ name, route, board });
+                saveFleetAndRoutes(); renderDriversTable(); refreshCatalogDatalists();
+                document.getElementById('driver-name').value = '';
+                document.getElementById('driver-route').value = '';
+                document.getElementById('driver-board').value = '';
+                showToast(`Водія «${name}» додано`);
+            });
+
+            document.getElementById('template-add-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const title = document.getElementById('tpl-title').value.trim();
+                const route = document.getElementById('tpl-route').value.trim();
+                const schedule = document.getElementById('tpl-schedule').value.trim() || '1';
+                const shift = document.getElementById('tpl-shift').value;
+                const timeOut = normalizeHHMM(document.getElementById('tpl-time-out').value) || '06:00';
+                const timeIn = normalizeHHMM(document.getElementById('tpl-time-in').value) || '15:00';
+                if (!route) return;
+                scheduleTemplates.push({
+                    title: title || `Маршрут №${route} (Гр. ${schedule})`,
+                    route, schedule, shift, timeOut, timeIn
+                });
+                saveFleetAndRoutes(); renderTemplatesTable();
+                document.getElementById('tpl-title').value = '';
+                document.getElementById('tpl-route').value = '';
+                document.getElementById('tpl-schedule').value = '';
+                showToast('Шаблон розкладу збережено');
+            });
+
             document.getElementById('settings-requisites-form')?.addEventListener('submit', (e) => {
                 e.preventDefault();
-                requisites.companyName = document.getElementById('req-company-name').value.trim();
-                requisites.dispatcherName = document.getElementById('req-dispatcher-name').value.trim();
+                requisites.companyName = document.getElementById('req-company-name')?.value.trim() || '';
+                requisites.dispatcherName = document.getElementById('req-dispatcher-name')?.value.trim() || '';
                 try { localStorage.setItem(STORAGE_KEY_REQUISITES, JSON.stringify(requisites)); } catch (_) {}
                 const sub = document.getElementById('header-company-subtitle');
-                if (sub && requisites.companyName) sub.textContent = requisites.companyName;
+                if (sub) sub.textContent = requisites.companyName || 'Наряд на випуск транспорту';
                 showToast('Реквізити збережено');
             });
         }
