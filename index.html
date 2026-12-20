@@ -38,7 +38,7 @@
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row bg-[#f8fafc] text-slate-900">
 
-    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-md w-full pointer-events-none no-print"></div>
 
     <datalist id="list-routes"></datalist>
     <datalist id="list-boards"></datalist>
@@ -387,7 +387,7 @@
                         </div>
                         <div>
                             <label for="cloud-key" class="block text-[11px] font-bold text-slate-600 mb-1">Anon / Publishable Key</label>
-                            <input type="password" id="cloud-key" placeholder="eyJ..."
+                            <input type="password" id="cloud-key" placeholder="eyJ... або sb_publishable_..."
                                 class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono">
                         </div>
                         <div>
@@ -396,6 +396,8 @@
                                 class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono">
                         </div>
                     </div>
+
+                    <div id="cloud-diagnostic-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-mono break-all"></div>
 
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" onclick="saveCloudConfigAndPull()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer">
@@ -503,13 +505,51 @@
         let pendingRemotePayload = null;
         let selectedAutoTemplateIds = new Set();
 
+        function sanitizeSupabaseUrl(rawUrl) {
+            let u = String(rawUrl || '').trim();
+            if (!u) return '';
+            if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+            const dashMatch = u.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);
+            if (dashMatch) {
+                u = `https://${dashMatch[1]}.supabase.co`;
+            }
+            u = u.replace(/\/rest\/v1\/?.*$/i, '').replace(/\/+$/, '');
+            return u;
+        }
+
+        function setDiagnosticBox(message) {
+            const box = document.getElementById('cloud-diagnostic-box');
+            if (!box) return;
+            if (!message) {
+                box.classList.add('hidden');
+                box.textContent = '';
+                return;
+            }
+            box.classList.remove('hidden');
+            box.textContent = message;
+        }
+
+        function describeCloudError(err) {
+            const raw = String(err?.message || err || 'Невідома помилка');
+            if (/failed to fetch|networkerror/i.test(raw)) {
+                return `Мережева помилка (${raw}). Перевірте URL проєкту (має бути https://<ref>.supabase.co), VPN/блокувальники або чи активний проєкт у Supabase.`;
+            }
+            if (/\b404\b/.test(raw)) {
+                return `HTTP 404 (${raw}). Таблицю public.dispatch_db ще не створено — виконайте SQL-запит з інструкції у Supabase SQL Editor.`;
+            }
+            if (/\b(401|403)\b/.test(raw)) {
+                return `HTTP доступ заборонено (${raw}). Перевірте Anon / Publishable Key та RLS-політики (SELECT/INSERT/UPDATE) для dispatch_db.`;
+            }
+            return raw;
+        }
+
         function loadCloudConfig() {
             try {
                 const raw = localStorage.getItem(CLOUD_CFG_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     cloudConfig = {
-                        url: String(parsed.url || '').trim().replace(/\/+$/, ''),
+                        url: sanitizeSupabaseUrl(parsed.url || ''),
                         key: String(parsed.key || '').trim(),
                         room: String(parsed.room || 'zhytomyr_ttu_main').trim() || 'zhytomyr_ttu_main'
                     };
@@ -613,7 +653,10 @@
                     'Authorization': `Bearer ${cloudConfig.key}`
                 }
             });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            if (!res.ok) {
+                const bodyText = await res.text().catch(() => '');
+                throw new Error(`HTTP ${res.status}${bodyText ? `: ${bodyText}` : ''}`);
+            }
             const rows = await res.json();
             return Array.isArray(rows) && rows.length ? rows[0] : null;
         }
@@ -635,7 +678,10 @@
                     payload: payloadObj
                 }])
             });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            if (!res.ok) {
+                const bodyText = await res.text().catch(() => '');
+                throw new Error(`HTTP ${res.status}${bodyText ? `: ${bodyText}` : ''}`);
+            }
         }
 
         function applyRemotePayload(remotePayload, remoteRev) {
@@ -684,21 +730,29 @@
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
                 document.getElementById('cloud-conflict-banner')?.classList.add('hidden');
                 pendingRemotePayload = null;
+                setDiagnosticBox('');
                 setSyncBadge('В хмарі', 'ok');
                 if (forcePush) showToast('Базу даних синхронізовано з хмарою');
             } catch (e) {
                 console.error('Помилка хмарної синхронізації:', e);
+                const msg = describeCloudError(e);
+                setDiagnosticBox(msg);
                 setSyncBadge('Помилка хмари', 'err');
-                if (forcePush) showToast('Не вдалося синхронізувати з хмарою', 'error');
+                if (forcePush) showToast(msg, 'error');
             }
         }
 
         async function saveCloudConfigAndPull() {
+            const rawUrl = document.getElementById('cloud-url')?.value || '';
+            const cleanUrl = sanitizeSupabaseUrl(rawUrl);
             cloudConfig = {
-                url: (document.getElementById('cloud-url')?.value || '').trim().replace(/\/+$/, ''),
+                url: cleanUrl,
                 key: (document.getElementById('cloud-key')?.value || '').trim(),
                 room: (document.getElementById('cloud-room')?.value || 'zhytomyr_ttu_main').trim() || 'zhytomyr_ttu_main'
             };
+            const urlInput = document.getElementById('cloud-url');
+            if (urlInput && cleanUrl) urlInput.value = cleanUrl;
+
             if (!isCloudConfigured()) {
                 showToast('Заповніть URL, ключ та ID спільної бази', 'error');
                 return;
@@ -707,16 +761,20 @@
             setSyncBadge('Підключення...', 'syncing');
             try {
                 const remote = await fetchCloudRecord();
+                setDiagnosticBox('');
                 if (remote && remote.payload) {
                     applyRemotePayload(remote.payload, remote.rev);
+                    setSyncBadge('В хмарі', 'ok');
                     showToast('Завантажено актуальну БД з хмари');
                 } else {
                     await syncNow(true);
                 }
                 startCloudPolling();
             } catch (e) {
+                const msg = describeCloudError(e);
+                setDiagnosticBox(msg);
                 setSyncBadge('Помилка хмари', 'err');
-                showToast('Помилка підключення до хмарної БД', 'error');
+                showToast(msg, 'error');
             }
         }
 
@@ -726,6 +784,7 @@
             cloudConfig = { url: '', key: '', room: 'zhytomyr_ttu_main' };
             localStorage.removeItem(CLOUD_CFG_KEY);
             pendingRemotePayload = null;
+            setDiagnosticBox('');
             document.getElementById('cloud-conflict-banner')?.classList.add('hidden');
             setSyncBadge('Локально', 'neutral');
             showToast('Хмарну синхронізацію вимкнено');
@@ -737,6 +796,7 @@
                 applyRemotePayload(pendingRemotePayload.payload, pendingRemotePayload.rev);
                 document.getElementById('cloud-conflict-banner')?.classList.add('hidden');
                 pendingRemotePayload = null;
+                setDiagnosticBox('');
                 setSyncBadge('В хмарі', 'ok');
                 showToast('Підтягнуто новішу версію БД з хмари');
             } else if (mode === 'force_push') {
@@ -817,7 +877,7 @@
             el.className = `${color} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold pointer-events-auto transition-all`;
             el.textContent = msg;
             c.appendChild(el);
-            setTimeout(() => { el.remove(); }, 3000);
+            setTimeout(() => { el.remove(); }, 4500);
         }
 
         function updateDatalists() {
