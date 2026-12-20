@@ -86,6 +86,10 @@
         <div class="sidebar-card rounded-xl p-3 space-y-2 text-xs mt-auto hidden lg:block">
             <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Оперативний стан</div>
             <div class="flex items-center justify-between py-1 border-b border-slate-100">
+                <span class="text-slate-600">Синхронізація</span>
+                <span id="sync-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">Локально</span>
+            </div>
+            <div class="flex items-center justify-between py-1 border-b border-slate-100">
                 <span class="text-slate-600">Випусків</span>
                 <span id="stat-total" class="font-mono font-bold text-indigo-600">0</span>
             </div>
@@ -115,6 +119,10 @@
             <button type="button" onclick="window.print()"
                 class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs text-left transition-colors cursor-pointer">
                 🖨️ Друк форми А4
+            </button>
+            <button type="button" onclick="syncNow(true)"
+                class="w-full py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs text-left transition-colors cursor-pointer">
+                ☁️ Синхронізувати зараз
             </button>
         </div>
     </aside>
@@ -358,8 +366,61 @@
 
             <section id="section-db" class="hidden space-y-4">
                 <div class="panel-card rounded-2xl p-5">
-                    <h2 class="text-lg font-extrabold text-slate-900">Єдина база даних (.json)</h2>
-                    <p class="text-xs text-slate-500">Експортуйте або імпортуйте всі шаблони графіків, ТЗ, водіїв і наряди одним файлом</p>
+                    <h2 class="text-lg font-extrabold text-slate-900">Єдина база даних (.json) та хмарна синхронізація</h2>
+                    <p class="text-xs text-slate-500">Експортуйте/імпортуйте резервні копії або підключіть спільне хмарне сховище (Supabase REST) для роботи з різних пристроїв</p>
+                </div>
+
+                <div class="panel-card rounded-2xl p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-sm">Спільне сховище (Supabase / REST)</h3>
+                            <p class="text-xs text-slate-500">Усі пристрої з однаковим ключем кімнати читають і оновлюють одну БД з перевіркою версії</p>
+                        </div>
+                        <span id="cloud-rev-label" class="font-mono text-xs text-slate-500">rev: 0</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div>
+                            <label for="cloud-url" class="block text-[11px] font-bold text-slate-600 mb-1">Supabase URL</label>
+                            <input type="url" id="cloud-url" placeholder="https://xxxx.supabase.co"
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono">
+                        </div>
+                        <div>
+                            <label for="cloud-key" class="block text-[11px] font-bold text-slate-600 mb-1">Anon / Publishable Key</label>
+                            <input type="password" id="cloud-key" placeholder="eyJ..."
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono">
+                        </div>
+                        <div>
+                            <label for="cloud-room" class="block text-[11px] font-bold text-slate-600 mb-1">ID спільної бази / депо</label>
+                            <input type="text" id="cloud-room" placeholder="zhytomyr_ttu_main"
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="saveCloudConfigAndPull()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer">
+                            🔗 Підключити та завантажити з хмари
+                        </button>
+                        <button type="button" onclick="syncNow(true)" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl cursor-pointer">
+                            ⬆️ Відправити локальну БД у хмару
+                        </button>
+                        <button type="button" onclick="clearCloudConfig()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl cursor-pointer">
+                            Відключити хмару
+                        </button>
+                    </div>
+
+                    <div id="cloud-conflict-banner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2">
+                        <span>⚠️ На сервері є новіша версія БД. Оберіть дію, щоб не затерти зміни іншого диспетчера:</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="resolveCloudConflict('pull')" class="px-3 py-1 bg-amber-600 text-white font-bold rounded-lg cursor-pointer">Підтягнути з хмари</button>
+                            <button type="button" onclick="resolveCloudConflict('force_push')" class="px-3 py-1 bg-rose-600 text-white font-bold rounded-lg cursor-pointer">Перезаписати хмару</button>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-100 pt-3">
+                        <div class="text-[11px] font-bold uppercase text-slate-400 mb-1.5">Останні зміни</div>
+                        <ul id="audit-log-list" class="space-y-1 text-xs text-slate-600 max-h-36 overflow-y-auto"></ul>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -427,13 +488,80 @@
 
     <script>
         const STORAGE_KEY = 'dispatch_arm_db_v3';
+        const CLOUD_CFG_KEY = 'dispatch_arm_cloud_cfg_v1';
         let db = {
             templates: [],
             fleet: [],
             drivers: [],
-            naryads: {}
+            naryads: {},
+            meta: { rev: 0, updatedAt: 0, actor: 'Диспетчер' },
+            auditLog: []
         };
+        let cloudConfig = { url: '', key: '', room: 'zhytomyr_ttu_main' };
+        let cloudSyncTimer = null;
+        let cloudPollTimer = null;
+        let pendingRemotePayload = null;
         let selectedAutoTemplateIds = new Set();
+
+        function loadCloudConfig() {
+            try {
+                const raw = localStorage.getItem(CLOUD_CFG_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    cloudConfig = {
+                        url: String(parsed.url || '').trim().replace(/\/+$/, ''),
+                        key: String(parsed.key || '').trim(),
+                        room: String(parsed.room || 'zhytomyr_ttu_main').trim() || 'zhytomyr_ttu_main'
+                    };
+                }
+            } catch (e) {
+                console.error('Помилка читання налаштувань хмари:', e);
+            }
+            const u = document.getElementById('cloud-url');
+            const k = document.getElementById('cloud-key');
+            const r = document.getElementById('cloud-room');
+            if (u) u.value = cloudConfig.url;
+            if (k) k.value = cloudConfig.key;
+            if (r) r.value = cloudConfig.room;
+        }
+
+        function isCloudConfigured() {
+            return Boolean(cloudConfig.url && cloudConfig.key && cloudConfig.room);
+        }
+
+        function setSyncBadge(text, tone = 'neutral') {
+            const badge = document.getElementById('sync-status-badge');
+            const revLabel = document.getElementById('cloud-rev-label');
+            if (revLabel) revLabel.textContent = `rev: ${db.meta?.rev || 0}`;
+            if (!badge) return;
+            const styles = {
+                neutral: 'bg-slate-100 text-slate-700',
+                syncing: 'bg-indigo-100 text-indigo-700',
+                ok: 'bg-emerald-100 text-emerald-800',
+                warn: 'bg-amber-100 text-amber-800',
+                err: 'bg-rose-100 text-rose-800'
+            };
+            badge.className = `px-2 py-0.5 rounded-full text-[10px] font-bold ${styles[tone] || styles.neutral}`;
+            badge.textContent = text;
+        }
+
+        function recordAudit(action) {
+            const entry = {
+                at: new Date().toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                action: String(action)
+            };
+            db.auditLog = [entry, ...(Array.isArray(db.auditLog) ? db.auditLog : [])].slice(0, 25);
+            renderAuditLog();
+        }
+
+        function renderAuditLog() {
+            const list = document.getElementById('audit-log-list');
+            if (!list) return;
+            const items = Array.isArray(db.auditLog) ? db.auditLog : [];
+            list.innerHTML = items.length
+                ? items.map(i => `<li class="flex items-center justify-between gap-2 py-0.5 border-b border-slate-50"><span class="truncate">${escapeHTML(i.action)}</span><span class="font-mono text-[10px] text-slate-400 shrink-0">${escapeHTML(i.at)}</span></li>`).join('')
+                : '<li class="text-slate-400">Подій ще немає</li>';
+        }
 
         function loadDB() {
             try {
@@ -444,13 +572,25 @@
                     db.fleet = Array.isArray(parsed.fleet) ? parsed.fleet : [];
                     db.drivers = Array.isArray(parsed.drivers) ? parsed.drivers : [];
                     db.naryads = parsed.naryads && typeof parsed.naryads === 'object' ? parsed.naryads : {};
+                    db.meta = parsed.meta && typeof parsed.meta === 'object'
+                        ? { rev: Number(parsed.meta.rev) || 0, updatedAt: Number(parsed.meta.updatedAt) || 0, actor: parsed.meta.actor || 'Диспетчер' }
+                        : { rev: 0, updatedAt: 0, actor: 'Диспетчер' };
+                    db.auditLog = Array.isArray(parsed.auditLog) ? parsed.auditLog : [];
                 }
             } catch (e) {
                 console.error('Помилка читання БД:', e);
             }
+            renderAuditLog();
         }
 
-        function saveDB() {
+        function saveDB(options = {}) {
+            const { skipCloudSchedule = false, auditText = '' } = options;
+            if (auditText) recordAudit(auditText);
+            db.meta = {
+                rev: (Number(db.meta?.rev) || 0) + 1,
+                updatedAt: Date.now(),
+                actor: db.meta?.actor || 'Диспетчер'
+            };
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
             } catch (e) {
@@ -458,6 +598,170 @@
             }
             updateDatalists();
             updateStats();
+            if (!skipCloudSchedule && isCloudConfigured()) {
+                setSyncBadge('Очікує хмари...', 'syncing');
+                clearTimeout(cloudSyncTimer);
+                cloudSyncTimer = setTimeout(() => { syncNow(false); }, 800);
+            }
+        }
+
+        async function fetchCloudRecord() {
+            const endpoint = `${cloudConfig.url}/rest/v1/dispatch_db?room_id=eq.${encodeURIComponent(cloudConfig.room)}&select=room_id,rev,updated_at,payload`;
+            const res = await fetch(endpoint, {
+                headers: {
+                    'apikey': cloudConfig.key,
+                    'Authorization': `Bearer ${cloudConfig.key}`
+                }
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const rows = await res.json();
+            return Array.isArray(rows) && rows.length ? rows[0] : null;
+        }
+
+        async function upsertCloudRecord(payloadObj, rev) {
+            const endpoint = `${cloudConfig.url}/rest/v1/dispatch_db?on_conflict=room_id`;
+            const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'apikey': cloudConfig.key,
+                    'Authorization': `Bearer ${cloudConfig.key}`,
+                    'Content-Type': 'application/json',
+                    'Prefer': 'resolution=merge-duplicates,return=minimal'
+                },
+                body: JSON.stringify([{
+                    room_id: cloudConfig.room,
+                    rev,
+                    updated_at: new Date().toISOString(),
+                    payload: payloadObj
+                }])
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        }
+
+        function applyRemotePayload(remotePayload, remoteRev) {
+            db.templates = Array.isArray(remotePayload.templates) ? remotePayload.templates : [];
+            db.fleet = Array.isArray(remotePayload.fleet) ? remotePayload.fleet : [];
+            db.drivers = Array.isArray(remotePayload.drivers) ? remotePayload.drivers : [];
+            db.naryads = remotePayload.naryads && typeof remotePayload.naryads === 'object' ? remotePayload.naryads : {};
+            db.auditLog = Array.isArray(remotePayload.auditLog) ? remotePayload.auditLog : [];
+            db.meta = {
+                rev: Number(remoteRev) || Number(remotePayload.meta?.rev) || 0,
+                updatedAt: Date.now(),
+                actor: remotePayload.meta?.actor || 'Хмара'
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+            updateDatalists();
+            updateStats();
+            renderNaryadTable();
+            renderTemplatesTable();
+            renderFleetTable();
+            renderDriversTable();
+            renderAuditLog();
+        }
+
+        async function syncNow(forcePush = false) {
+            if (!isCloudConfigured()) {
+                setSyncBadge('Локально', 'neutral');
+                return;
+            }
+            setSyncBadge('Синхронізація...', 'syncing');
+            try {
+                const remote = await fetchCloudRecord();
+                const localRev = Number(db.meta?.rev) || 0;
+                const remoteRev = remote ? Number(remote.rev || remote.payload?.meta?.rev || 0) : 0;
+
+                if (!forcePush && remote && remoteRev > localRev && remote.payload) {
+                    pendingRemotePayload = { payload: remote.payload, rev: remoteRev };
+                    document.getElementById('cloud-conflict-banner')?.classList.remove('hidden');
+                    setSyncBadge('Конфлікт версій', 'warn');
+                    showToast('На сервері є новіша версія БД — оберіть дію у розділі База даних', 'error');
+                    return;
+                }
+
+                const nextRev = Math.max(localRev, remoteRev) + (forcePush && remote && remoteRev >= localRev ? 1 : 0);
+                if (nextRev > localRev) db.meta.rev = nextRev;
+                await upsertCloudRecord(db, db.meta.rev);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+                document.getElementById('cloud-conflict-banner')?.classList.add('hidden');
+                pendingRemotePayload = null;
+                setSyncBadge('В хмарі', 'ok');
+                if (forcePush) showToast('Базу даних синхронізовано з хмарою');
+            } catch (e) {
+                console.error('Помилка хмарної синхронізації:', e);
+                setSyncBadge('Помилка хмари', 'err');
+                if (forcePush) showToast('Не вдалося синхронізувати з хмарою', 'error');
+            }
+        }
+
+        async function saveCloudConfigAndPull() {
+            cloudConfig = {
+                url: (document.getElementById('cloud-url')?.value || '').trim().replace(/\/+$/, ''),
+                key: (document.getElementById('cloud-key')?.value || '').trim(),
+                room: (document.getElementById('cloud-room')?.value || 'zhytomyr_ttu_main').trim() || 'zhytomyr_ttu_main'
+            };
+            if (!isCloudConfigured()) {
+                showToast('Заповніть URL, ключ та ID спільної бази', 'error');
+                return;
+            }
+            localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudConfig));
+            setSyncBadge('Підключення...', 'syncing');
+            try {
+                const remote = await fetchCloudRecord();
+                if (remote && remote.payload) {
+                    applyRemotePayload(remote.payload, remote.rev);
+                    showToast('Завантажено актуальну БД з хмари');
+                } else {
+                    await syncNow(true);
+                }
+                startCloudPolling();
+            } catch (e) {
+                setSyncBadge('Помилка хмари', 'err');
+                showToast('Помилка підключення до хмарної БД', 'error');
+            }
+        }
+
+        function clearCloudConfig() {
+            clearInterval(cloudPollTimer);
+            clearTimeout(cloudSyncTimer);
+            cloudConfig = { url: '', key: '', room: 'zhytomyr_ttu_main' };
+            localStorage.removeItem(CLOUD_CFG_KEY);
+            pendingRemotePayload = null;
+            document.getElementById('cloud-conflict-banner')?.classList.add('hidden');
+            setSyncBadge('Локально', 'neutral');
+            showToast('Хмарну синхронізацію вимкнено');
+        }
+
+        function resolveCloudConflict(mode) {
+            if (!pendingRemotePayload) return;
+            if (mode === 'pull') {
+                applyRemotePayload(pendingRemotePayload.payload, pendingRemotePayload.rev);
+                document.getElementById('cloud-conflict-banner')?.classList.add('hidden');
+                pendingRemotePayload = null;
+                setSyncBadge('В хмарі', 'ok');
+                showToast('Підтягнуто новішу версію БД з хмари');
+            } else if (mode === 'force_push') {
+                syncNow(true);
+            }
+        }
+
+        function startCloudPolling() {
+            clearInterval(cloudPollTimer);
+            if (!isCloudConfigured()) return;
+            cloudPollTimer = setInterval(async () => {
+                if (pendingRemotePayload) return;
+                try {
+                    const remote = await fetchCloudRecord();
+                    const remoteRev = remote ? Number(remote.rev || remote.payload?.meta?.rev || 0) : 0;
+                    const localRev = Number(db.meta?.rev) || 0;
+                    if (remote && remote.payload && remoteRev > localRev) {
+                        pendingRemotePayload = { payload: remote.payload, rev: remoteRev };
+                        document.getElementById('cloud-conflict-banner')?.classList.remove('hidden');
+                        setSyncBadge('Є оновлення', 'warn');
+                    }
+                } catch (_) {
+                    // Тихо ігноруємо тимчасові мережеві збої під час фонового опитування
+                }
+            }, 15000);
         }
 
         function escapeHTML(str) {
@@ -584,7 +888,7 @@
                 id: 'nr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
                 route: '', schedule: '', shift: '1 зміна', timeOut: '06:00', timeIn: '14:30', board: '', driver: ''
             });
-            saveDB();
+            saveDB({ auditText: `Додано рядок наряду на ${date}` });
             renderNaryadTable();
         }
 
@@ -593,20 +897,20 @@
             const row = (db.naryads[date] || []).find(r => r.id === id);
             if (!row) return;
             row[field] = String(val).trim();
-            saveDB();
+            saveDB({ auditText: `Оновлено наряд ${date} (М-${row.route || '?'})` });
         }
 
         function deleteNaryadRow(id) {
             const date = getCurrentDate();
             db.naryads[date] = (db.naryads[date] || []).filter(r => r.id !== id);
-            saveDB();
+            saveDB({ auditText: `Видалено рядок наряду на ${date}` });
             renderNaryadTable();
         }
 
         function clearCurrentNaryad() {
             const date = getCurrentDate();
             db.naryads[date] = [];
-            saveDB();
+            saveDB({ auditText: `Очищено наряд на ${date}` });
             renderNaryadTable();
             showToast(`Наряд на ${date} очищено`);
         }
@@ -711,14 +1015,14 @@
             } else {
                 t[field] = trimmed;
             }
-            saveDB();
+            saveDB({ auditText: `Оновлено шаблон М-${t.route} Гр.${t.schedule}` });
             renderTemplatesTable();
             showToast(`Шаблон М-${t.route} | Графік ${t.schedule} оновлено`);
         }
 
         function deleteTemplate(id) {
             db.templates = db.templates.filter(t => t.id !== id);
-            saveDB();
+            saveDB({ auditText: 'Видалено шаблон графіка' });
             renderTemplatesTable();
         }
 
@@ -732,7 +1036,7 @@
                 { route: '1', schedule: '1', dayType: 'Вихідні', shift: '2 зміна', timeOut: '15:00', timeIn: '22:30' }
             ];
             samples.forEach((s, idx) => db.templates.push({ id: 'tpl_' + Date.now() + '_' + idx, ...s }));
-            saveDB();
+            saveDB({ auditText: 'Додано 6 демо-шаблонів графіків' });
             renderTemplatesTable();
             showToast('Додано 6 шаблонів графіків (Будні та Вихідні)');
         }
@@ -775,13 +1079,13 @@
             const v = db.fleet.find(x => x.id === id);
             if (!v) return;
             v[field] = String(val).trim();
-            saveDB();
+            saveDB({ auditText: `Оновлено борт №${v.board}` });
             renderFleetTable();
         }
 
         function deleteFleet(id) {
             db.fleet = db.fleet.filter(v => v.id !== id);
-            saveDB();
+            saveDB({ auditText: 'Видалено борт з ТЗ' });
             renderFleetTable();
         }
 
@@ -818,14 +1122,14 @@
             const d = db.drivers.find(x => x.id === id);
             if (!d) return;
             d[field] = String(val).trim();
-            saveDB();
+            saveDB({ auditText: `Оновлено водія ${d.name}` });
             renderDriversTable();
             showToast(`Дані водія ${d.name} оновлено`);
         }
 
         function deleteDriver(id) {
             db.drivers = db.drivers.filter(d => d.id !== id);
-            saveDB();
+            saveDB({ auditText: 'Видалено водія' });
             renderDriversTable();
         }
 
@@ -1013,7 +1317,7 @@
             }));
 
             db.naryads[date] = [...existing, ...newRows];
-            saveDB();
+            saveDB({ auditText: `Автонаряд ${date}: ${newRows.length} випусків` });
             closeAutoModal();
             renderNaryadTable();
             const fixedCount = slots.filter(s => s.matchedFixed).length;
@@ -1042,7 +1346,7 @@
                     db.fleet = Array.isArray(parsed.fleet) ? parsed.fleet : [];
                     db.drivers = Array.isArray(parsed.drivers) ? parsed.drivers : [];
                     db.naryads = parsed.naryads && typeof parsed.naryads === 'object' ? parsed.naryads : {};
-                    saveDB();
+                    saveDB({ auditText: 'Імпортовано БД з .json' });
                     renderNaryadTable();
                     renderTemplatesTable();
                     renderFleetTable();
@@ -1058,6 +1362,7 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             loadDB();
+            loadCloudConfig();
             const today = new Date().toISOString().slice(0, 10);
             document.getElementById('naryad-date').value = today;
 
@@ -1077,7 +1382,7 @@
                     id: 'tpl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
                     route, schedule, dayType, shift, timeOut, timeIn
                 });
-                saveDB();
+                saveDB({ auditText: `Додано шаблон М-${route} Гр.${schedule}` });
                 renderTemplatesTable();
                 document.getElementById('tpl-schedule').value = '';
                 showToast(`Графік №${schedule} (М-${route}, ${dayType}) збережено у БД`);
@@ -1090,7 +1395,7 @@
                 const status = document.getElementById('fleet-status').value;
                 if (!board) return;
                 db.fleet.push({ id: 'flt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), board, model, status });
-                saveDB();
+                saveDB({ auditText: `Додано борт №${board}` });
                 renderFleetTable();
                 document.getElementById('fleet-board').value = '';
                 document.getElementById('fleet-model').value = '';
@@ -1104,7 +1409,7 @@
                 const board = document.getElementById('driver-board').value.trim();
                 if (!name) return;
                 db.drivers.push({ id: 'drv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name, route, board });
-                saveDB();
+                saveDB({ auditText: `Додано водія ${name}` });
                 renderDriversTable();
                 document.getElementById('driver-name').value = '';
                 document.getElementById('driver-route').value = '';
@@ -1114,6 +1419,12 @@
 
             updateDatalists();
             renderNaryadTable();
+            if (isCloudConfigured()) {
+                startCloudPolling();
+                syncNow(false);
+            } else {
+                setSyncBadge('Локально', 'neutral');
+            }
         });
     </script>
 </body>
