@@ -81,6 +81,11 @@
                 <span>💾</span>
                 <span>База даних (.json)</span>
             </button>
+            <button type="button" onclick="switchTab('vika')" id="nav-vika"
+                class="nav-btn flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100 whitespace-nowrap">
+                <span>🤖</span>
+                <span>Віка (коли хеси)</span>
+            </button>
         </nav>
 
         <div class="sidebar-card rounded-xl p-3 space-y-2 text-xs mt-auto hidden lg:block">
@@ -123,6 +128,10 @@
             <button type="button" onclick="syncNow(true)"
                 class="w-full py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs text-left transition-colors cursor-pointer">
                 ☁️ Синхронізувати зараз
+            </button>
+            <button type="button" onclick="switchTab('vika')"
+                class="w-full py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs text-left transition-colors cursor-pointer">
+                🚨 Запитати Віку (хеси)
             </button>
         </div>
     </aside>
@@ -443,6 +452,57 @@
                 </div>
             </section>
 
+            <section id="section-vika" class="hidden space-y-4">
+                <div class="panel-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-900">🤖 Віка — ШІ-чергова та оператор БД</h2>
+                        <p class="text-xs text-slate-500">Читає БД, допомагає при хєсах і може виконувати дії: автонаряд, редагування наряду, додавання ТЗ, водіїв і шаблонів</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="vika-mode-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            ШІ + Дії над БД
+                        </span>
+                        <button type="button" onclick="clearVikaChat()"
+                            class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl cursor-pointer">
+                            Очистити чат
+                        </button>
+                    </div>
+                </div>
+
+                <div class="panel-card rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="askVikaQuick('Сформуй автонаряд на обрану дату для Будніх із заміною поточного наряду.')"
+                            class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition-colors cursor-pointer">
+                            ⚡ Автонаряд (Будні)
+                        </button>
+                        <button type="button" onclick="askVikaQuick('Додай в рухомий склад борт 2099 Škoda 14Tr зі статусом Резерв.')"
+                            class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold transition-colors cursor-pointer">
+                            🚌 + Борт у ТЗ
+                        </button>
+                        <button type="button" onclick="askVikaQuick('Додай водія Коваленко О.М. із закріпленням на маршрут 1 і борт 2015.')"
+                            class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-semibold transition-colors cursor-pointer">
+                            🧑‍✈️ + Водій
+                        </button>
+                        <button type="button" onclick="askVikaQuick('Перевір поточний наряд на конфлікти, дублікати та незаповнені борти/водіїв.')"
+                            class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer">
+                            ⚠️ Перевірка наряду
+                        </button>
+                    </div>
+
+                    <div id="vika-messages" class="border border-slate-200 rounded-2xl bg-slate-50/70 p-4 space-y-3 h-[440px] overflow-y-auto text-sm"></div>
+
+                    <form id="vika-form" class="flex flex-col sm:flex-row gap-2.5">
+                        <input type="text" id="vika-input" required
+                            placeholder="Наприклад: «постав на 1 маршрут графік 1 борт 2040 і водія Ткаченко», «додай борт 3012 в ремонт», «зроби автонаряд на сьогодні»"
+                            class="flex-1 px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:outline-none">
+                        <button type="submit" id="vika-submit-btn"
+                            class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl cursor-pointer shadow-sm shrink-0">
+                            Виконати / Запитати
+                        </button>
+                    </form>
+                </div>
+            </section>
+
         </main>
     </div>
 
@@ -504,6 +564,9 @@
         let cloudPollTimer = null;
         let pendingRemotePayload = null;
         let selectedAutoTemplateIds = new Set();
+        let vikaHistory = [];
+        let vikaBusy = false;
+        let vikaPendingPlans = new Map();
 
         function sanitizeSupabaseUrl(rawUrl) {
             let u = String(rawUrl || '').trim();
@@ -904,7 +967,7 @@
         }
 
         function switchTab(tab) {
-            ['naryad', 'templates', 'fleet', 'drivers', 'db'].forEach(t => {
+            ['naryad', 'templates', 'fleet', 'drivers', 'db', 'vika'].forEach(t => {
                 document.getElementById('section-' + t).classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById('nav-' + t);
                 if (t === tab) {
@@ -917,6 +980,90 @@
             if (tab === 'templates') renderTemplatesTable();
             if (tab === 'fleet') renderFleetTable();
             if (tab === 'drivers') renderDriversTable();
+            if (tab === 'vika') renderVikaMessages();
+        }
+
+        function buildDbContextSnapshot() {
+            const date = getCurrentDate();
+            const naryadRows = db.naryads[date] || [];
+            const reserveOrRepair = db.fleet.filter(v => v.status !== 'На ходу');
+            const activeFleet = db.fleet.filter(v => v.status === 'На ходу');
+            return {
+                selectedDate: date,
+                syncRev: db.meta?.rev || 0,
+                counts: {
+                    templates: db.templates.length,
+                    fleetTotal: db.fleet.length,
+                    fleetActive: activeFleet.length,
+                    fleetReserveOrRepair: reserveOrRepair.length,
+                    drivers: db.drivers.length,
+                    naryadRowsOnDate: naryadRows.length
+                },
+                naryadOnDate: naryadRows.slice(0, 120),
+                fleet: db.fleet.slice(0, 150),
+                drivers: db.drivers.slice(0, 150),
+                templates: db.templates.slice(0, 120),
+                recentAuditLog: (db.auditLog || []).slice(0, 15)
+            };
+        }
+
+        function buildLocalVikaFallback(question) {
+            const q = String(question || '').toLowerCase();
+            const date = getCurrentDate();
+            const rows = db.naryads[date] || [];
+            const lines = [];
+
+            const repair = db.fleet.filter(v => v.status === 'В ремонті');
+            const reserve = db.fleet.filter(v => v.status === 'Резерв');
+            const onTrack = db.fleet.filter(v => v.status === 'На ходу');
+            const missingBoard = rows.filter(r => !String(r.board || '').trim());
+            const missingDriver = rows.filter(r => !String(r.driver || '').trim());
+
+            const boardCount = new Map();
+            const driverCount = new Map();
+            rows.forEach(r => {
+                if (r.board) boardCount.set(normVal(r.board), (boardCount.get(normVal(r.board)) || 0) + 1);
+                if (r.driver) driverCount.set(normVal(r.driver), (driverCount.get(normVal(r.driver)) || 0) + 1);
+            });
+            const dupBoards = [...boardCount.entries()].filter(([, c]) => c > 1).map(([k]) => k);
+            const dupDrivers = [...driverCount.entries()].filter(([, c]) => c > 1).map(([k]) => k);
+
+            if (/ремонт|резерв|підмін|злам|хєс|сход|авар/.test(q)) {
+                lines.push(`По ТЗ зараз: на ходу — ${onTrack.length}, резерв — ${reserve.length}, в ремонті — ${repair.length}.`);
+                if (reserve.length) lines.push(`Вільний резерв: ${reserve.map(v => `№${v.board}${v.model ? ` (${v.model})` : ''}`).join(', ')}.`);
+                if (repair.length) lines.push(`У ремонті: ${repair.map(v => `№${v.board}${v.model ? ` (${v.model})` : ''}`).join(', ')}.`);
+                lines.push('План дій при хєсі: 1) зафіксуйте зняття борту в наряді, 2) переведіть його у «В ремонті», 3) поставте борт із резерву або вільного «На ходу».');
+            }
+
+            if (/конфлікт|дубл|помилк|незаповн|пуст/.test(q)) {
+                lines.push(`Перевірка наряду на ${date}: без борту — ${missingBoard.length}, без водія — ${missingDriver.length}.`);
+                if (dupBoards.length) lines.push(`Повторні борти в наряді: ${dupBoards.join(', ')}.`);
+                if (dupDrivers.length) lines.push(`Повторні водії в наряді: ${dupDrivers.join(', ')}.`);
+                if (!missingBoard.length && !missingDriver.length && !dupBoards.length && !dupDrivers.length) {
+                    lines.push('Явних дублікатів або порожніх полів у поточному наряді не знайдено.');
+                }
+            }
+
+            const matchedRows = rows.filter(r =>
+                (q.includes(normVal(r.route)) && String(r.route || '').trim() !== '')
+                || (r.board && q.includes(normVal(r.board)))
+                || (r.driver && normVal(r.driver).split(' ').some(part => part.length > 2 && q.includes(part)))
+            );
+            if (matchedRows.length) {
+                lines.push(`Збіги в наряді на ${date}:`);
+                matchedRows.slice(0, 10).forEach(r => {
+                    lines.push(`• М-${r.route} Гр.${r.schedule} (${r.shift}, ${r.timeOut}-${r.timeIn}) — борт ${r.board || '—'}, водій ${r.driver || '—'}`);
+                });
+            }
+
+            if (!lines.length) {
+                lines.push(`Зведення по БД на ${date} (rev ${db.meta?.rev || 0}): випусків — ${rows.length}, шаблонів — ${db.templates.length}, ТЗ — ${db.fleet.length} (в ремонті: ${repair.length}), водіїв — ${db.drivers.length}.`);
+                if (missingBoard.length || missingDriver.length) {
+                    lines.push(`Увага: незаповнених бортів — ${missingBoard.length}, водіїв — ${missingDriver.length}.`);
+                }
+            }
+
+            return lines.join('\n');
         }
 
         function renderNaryadTable() {
@@ -1262,6 +1409,15 @@
             }
 
             const replaceExisting = document.getElementById('auto-replace-existing').checked;
+            const res = executeAutoNaryadForDate(date, chosen.map(t => t.id), replaceExisting);
+            closeAutoModal();
+            renderNaryadTable();
+            showToast(`Автонаряд готовий: ${res.total} випусків (закріплених пар: ${res.fixedCount})`);
+        }
+
+        function executeAutoNaryadForDate(date, templateIds, replaceExisting = true) {
+            const idSet = new Set(templateIds);
+            const chosen = db.templates.filter(t => idSet.has(t.id));
             const existing = replaceExisting ? [] : [...(db.naryads[date] || [])];
 
             const usableFleet = db.fleet.filter(v => v.status === 'На ходу' || v.status === 'Резерв');
@@ -1377,11 +1533,325 @@
             }));
 
             db.naryads[date] = [...existing, ...newRows];
-            saveDB({ auditText: `Автонаряд ${date}: ${newRows.length} випусків` });
-            closeAutoModal();
+            saveDB({ auditText: `Автонаряд ${date} (Віка/АРМ): ${newRows.length} випусків` });
+            return { total: newRows.length, fixedCount: slots.filter(s => s.matchedFixed).length };
+        }
+
+        function describeVikaAction(act) {
+            const type = act?.type || '';
+            if (type === 'auto_naryad') {
+                return `Автонаряд на ${act.date || getCurrentDate()} (тип дня: ${act.dayType || 'Будні'}, заміна: ${act.replaceExisting !== false ? 'так' : 'ні'})`;
+            }
+            if (type === 'add_fleet') {
+                return `Додати ТЗ: борт №${act.board}, модель «${act.model || ''}», стан «${act.status || 'На ходу'}»`;
+            }
+            if (type === 'update_fleet_status') {
+                return `Змінити стан ТЗ №${act.board} → «${act.status}»`;
+            }
+            if (type === 'add_driver') {
+                return `Додати водія: ${act.name} (м-т ${act.route || '—'}, борт ${act.board || '—'})`;
+            }
+            if (type === 'add_template') {
+                return `Додати шаблон: М-${act.route} Гр.${act.schedule} (${act.dayType || 'Будні'}, ${act.shift || '1 зміна'}, ${act.timeOut}–${act.timeIn})`;
+            }
+            if (type === 'upsert_naryad_row') {
+                return `Наряд ${act.date || getCurrentDate()}: М-${act.route} Гр.${act.schedule} (${act.shift || '1 зміна'}) → борт ${act.board || '—'}, водій ${act.driver || '—'}`;
+            }
+            if (type === 'delete_naryad_row') {
+                return `Видалити з наряду ${act.date || getCurrentDate()}: М-${act.route || ''} Гр.${act.schedule || ''} борт ${act.board || ''}`;
+            }
+            return `Дія: ${type}`;
+        }
+
+        function applyVikaActions(actions, isConfirmed = false) {
+            const results = [];
+            for (const act of (actions || [])) {
+                const date = act.date || getCurrentDate();
+                if (act.type === 'auto_naryad') {
+                    const dayType = act.dayType || 'Будні';
+                    const ids = db.templates
+                        .filter(t => dayType === 'Усі' || (t.dayType || 'Будні') === dayType || (t.dayType || 'Будні') === 'Щодня')
+                        .map(t => t.id);
+                    if (!ids.length) {
+                        results.push(`Не знайдено шаблонів для «${dayType}».`);
+                        continue;
+                    }
+                    const res = executeAutoNaryadForDate(date, ids, act.replaceExisting !== false);
+                    results.push(`Сформовано автонаряд на ${date}: ${res.total} випусків (закріплених: ${res.fixedCount}).`);
+                } else if (act.type === 'add_fleet') {
+                    const board = String(act.board || '').trim();
+                    if (!board) continue;
+                    const existing = db.fleet.find(v => normVal(v.board) === normVal(board));
+                    if (existing) {
+                        if (act.model) existing.model = String(act.model).trim();
+                        if (act.status) existing.status = String(act.status).trim();
+                        saveDB({ auditText: `Віка оновила борт №${board}` });
+                        results.push(`Оновлено ТЗ №${board} (${existing.status}).`);
+                    } else {
+                        db.fleet.push({
+                            id: 'flt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                            board,
+                            model: String(act.model || '').trim(),
+                            status: String(act.status || 'На ходу').trim()
+                        });
+                        saveDB({ auditText: `Віка додала борт №${board}` });
+                        results.push(`Додано ТЗ №${board}.`);
+                    }
+                } else if (act.type === 'update_fleet_status') {
+                    const board = String(act.board || '').trim();
+                    const v = db.fleet.find(x => normVal(x.board) === normVal(board));
+                    if (v) {
+                        v.status = String(act.status || 'В ремонті').trim();
+                        saveDB({ auditText: `Віка змінила стан борту №${board} на ${v.status}` });
+                        results.push(`Стан борту №${board} змінено на «${v.status}».`);
+                    } else {
+                        results.push(`Борт №${board} не знайдено в ТЗ.`);
+                    }
+                } else if (act.type === 'add_driver') {
+                    const name = String(act.name || '').trim();
+                    if (!name) continue;
+                    const existing = db.drivers.find(d => normVal(d.name) === normVal(name));
+                    if (existing) {
+                        if (act.route !== undefined) existing.route = String(act.route || '').trim();
+                        if (act.board !== undefined) existing.board = String(act.board || '').trim();
+                        saveDB({ auditText: `Віка оновила водія ${name}` });
+                        results.push(`Оновлено водія ${name}.`);
+                    } else {
+                        db.drivers.push({
+                            id: 'drv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                            name,
+                            route: String(act.route || '').trim(),
+                            board: String(act.board || '').trim()
+                        });
+                        saveDB({ auditText: `Віка додала водія ${name}` });
+                        results.push(`Додано водія ${name}.`);
+                    }
+                } else if (act.type === 'add_template') {
+                    const route = String(act.route || '').trim();
+                    const schedule = String(act.schedule || '').trim();
+                    const timeOut = normalizeHHMM(act.timeOut || '06:00') || '06:00';
+                    const timeIn = normalizeHHMM(act.timeIn || '14:30') || '14:30';
+                    if (!route || !schedule) continue;
+                    db.templates.push({
+                        id: 'tpl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                        route,
+                        schedule,
+                        dayType: String(act.dayType || 'Будні').trim(),
+                        shift: String(act.shift || '1 зміна').trim(),
+                        timeOut,
+                        timeIn
+                    });
+                    saveDB({ auditText: `Віка додала шаблон М-${route} Гр.${schedule}` });
+                    results.push(`Додано шаблон М-${route} Гр.${schedule}.`);
+                } else if (act.type === 'upsert_naryad_row') {
+                    if (!db.naryads[date]) db.naryads[date] = [];
+                    const rows = db.naryads[date];
+                    const match = rows.find(r =>
+                        normVal(r.route) === normVal(act.route) &&
+                        normVal(r.schedule) === normVal(act.schedule) &&
+                        (!act.shift || normVal(r.shift) === normVal(act.shift))
+                    );
+                    if (match) {
+                        if (act.board !== undefined) match.board = String(act.board || '').trim();
+                        if (act.driver !== undefined) match.driver = String(act.driver || '').trim();
+                        if (act.timeOut) match.timeOut = normalizeHHMM(act.timeOut) || match.timeOut;
+                        if (act.timeIn) match.timeIn = normalizeHHMM(act.timeIn) || match.timeIn;
+                        saveDB({ auditText: `Віка оновила наряд ${date} М-${match.route} Гр.${match.schedule}` });
+                        results.push(`Оновлено рядок наряду М-${match.route} Гр.${match.schedule}.`);
+                    } else {
+                        rows.push({
+                            id: 'nr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                            route: String(act.route || '').trim(),
+                            schedule: String(act.schedule || '').trim(),
+                            shift: String(act.shift || '1 зміна').trim(),
+                            timeOut: normalizeHHMM(act.timeOut || '06:00') || '06:00',
+                            timeIn: normalizeHHMM(act.timeIn || '14:30') || '14:30',
+                            board: String(act.board || '').trim(),
+                            driver: String(act.driver || '').trim()
+                        });
+                        saveDB({ auditText: `Віка додала рядок наряду ${date} М-${act.route}` });
+                        results.push(`Додано рядок наряду М-${act.route} Гр.${act.schedule}.`);
+                    }
+                } else if (act.type === 'delete_naryad_row') {
+                    const before = (db.naryads[date] || []).length;
+                    db.naryads[date] = (db.naryads[date] || []).filter(r => {
+                        const sameRoute = !act.route || normVal(r.route) === normVal(act.route);
+                        const sameSched = !act.schedule || normVal(r.schedule) === normVal(act.schedule);
+                        const sameBoard = !act.board || normVal(r.board) === normVal(act.board);
+                        return !(sameRoute && sameSched && sameBoard);
+                    });
+                    const removed = before - db.naryads[date].length;
+                    saveDB({ auditText: `Віка видалила ${removed} ряд. наряду ${date}` });
+                    results.push(`Видалено рядків наряду: ${removed}.`);
+                }
+            }
             renderNaryadTable();
-            const fixedCount = slots.filter(s => s.matchedFixed).length;
-            showToast(`Автонаряд готовий: ${newRows.length} випусків (закріплених пар: ${fixedCount})`);
+            renderTemplatesTable();
+            renderFleetTable();
+            renderDriversTable();
+            if (isConfirmed) showToast('Зміни Віки застосовано до БД');
+            return results;
+        }
+
+        function confirmVikaPlan(planId) {
+            const plan = vikaPendingPlans.get(planId);
+            if (!plan || plan.applied) return;
+            plan.applied = true;
+            const res = applyVikaActions(plan.actions, true);
+            vikaHistory.push({
+                role: 'assistant',
+                source: 'local',
+                text: `Виконано:\n• ${res.join('\n• ')}`
+            });
+            renderVikaMessages();
+        }
+
+        function rejectVikaPlan(planId) {
+            const plan = vikaPendingPlans.get(planId);
+            if (!plan || plan.applied) return;
+            plan.applied = true;
+            vikaHistory.push({
+                role: 'assistant',
+                source: 'local',
+                text: 'Скасовано — зміни до БД не вносилися.'
+            });
+            renderVikaMessages();
+        }
+
+        async function callGeminiForVika(question) {
+            const snapshot = buildDbContextSnapshot();
+            const systemPrompt = [
+                'Ти — Віка, ШІ-чергова та оператор БД у «Диспетчерській АРМ» (Житомир).',
+                'Ти можеш відповідати на запитання по БД І пропонувати конкретні дії для зміни БД.',
+                'Завжди повертай ВАЛІДНИЙ JSON без markdown-огорожі у форматі:',
+                '{"reply":"текст відповіді українською","actions":[...]}',
+                'Дозволені типи actions:',
+                '1) {"type":"auto_naryad","date":"YYYY-MM-DD","dayType":"Будні|Вихідні|Усі","replaceExisting":true}',
+                '2) {"type":"add_fleet","board":"2099","model":"Škoda 14Tr","status":"На ходу|Резерв|В ремонті"}',
+                '3) {"type":"update_fleet_status","board":"2015","status":"В ремонті"}',
+                '4) {"type":"add_driver","name":"ПІБ","route":"1","board":"2015"}',
+                '5) {"type":"add_template","route":"1","schedule":"1","dayType":"Будні","shift":"1 зміна","timeOut":"06:00","timeIn":"14:30"}',
+                '6) {"type":"upsert_naryad_row","date":"YYYY-MM-DD","route":"1","schedule":"1","shift":"1 зміна","timeOut":"06:00","timeIn":"14:30","board":"2015","driver":"ПІБ"}',
+                '7) {"type":"delete_naryad_row","date":"YYYY-MM-DD","route":"1","schedule":"1","board":"2015"}',
+                'Якщо змін не потрібно — поверни "actions": [].'
+            ].join(' ');
+
+            const apiKey = '';
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: { responseMimeType: 'application/json' },
+                contents: [{
+                    role: 'user',
+                    parts: [{ text: `Знімок БД:\n${JSON.stringify(snapshot)}\n\nЗапит: ${question}` }]
+                }]
+            };
+
+            const delays = [1000, 2000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    const parsed = JSON.parse(rawText);
+                    return {
+                        text: String(parsed.reply || 'Готово.'),
+                        actions: Array.isArray(parsed.actions) ? parsed.actions : [],
+                        source: 'gemini'
+                    };
+                } catch (err) {
+                    if (attempt < delays.length) {
+                        await new Promise(r => setTimeout(r, delays[attempt]));
+                    }
+                }
+            }
+            return { text: buildLocalVikaFallback(question), actions: [], source: 'local' };
+        }
+
+        function renderVikaMessages() {
+            const box = document.getElementById('vika-messages');
+            if (!box) return;
+            if (!vikaHistory.length) {
+                vikaHistory.push({
+                    role: 'assistant',
+                    source: 'local',
+                    text: 'Привіт! Я Віка. Можу відповісти по БД або підготувати план змін (автонаряд, редагування наряду, додавання ТЗ, водіїв і шаблонів) з підтвердженням перед записом.'
+                });
+            }
+            box.innerHTML = vikaHistory.map(m => {
+                const isUser = m.role === 'user';
+                const bubbleCls = isUser
+                    ? 'ml-auto bg-indigo-600 text-white rounded-2xl rounded-br-sm max-w-[85%]'
+                    : 'mr-auto bg-white text-slate-800 border border-slate-200 rounded-2xl rounded-bl-sm max-w-[92%] shadow-sm';
+                const meta = isUser ? 'Ви' : (m.source === 'gemini' ? 'Віка • ШІ' : 'Віка • Локально');
+                let planHtml = '';
+                if (m.planId) {
+                    const plan = vikaPendingPlans.get(m.planId);
+                    if (plan) {
+                        const items = plan.actions.map(a => `<li>• ${escapeHTML(describeVikaAction(a))}</li>`).join('');
+                        const buttons = plan.applied
+                            ? '<span class="text-[11px] font-bold text-slate-400">План оброблено</span>'
+                            : `<div class="flex gap-2 mt-2">
+                                <button type="button" onclick="confirmVikaPlan('${plan.id}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Підтвердити і записати</button>
+                                <button type="button" onclick="rejectVikaPlan('${plan.id}')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">Скасувати</button>
+                               </div>`;
+                        planHtml = `<div class="mt-2.5 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950"><div class="font-bold mb-1">Запропоновані зміни в БД:</div><ul class="space-y-0.5">${items}</ul>${buttons}</div>`;
+                    }
+                }
+                return `
+                    <div class="px-4 py-3 ${bubbleCls}">
+                        <div class="text-[10px] font-bold uppercase tracking-wider opacity-70 mb-1">${escapeHTML(meta)}</div>
+                        <div class="whitespace-pre-wrap leading-relaxed text-xs sm:text-sm">${escapeHTML(m.text)}</div>
+                        ${planHtml}
+                    </div>
+                `;
+            }).join('');
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function clearVikaChat() {
+            vikaHistory = [];
+            vikaPendingPlans.clear();
+            renderVikaMessages();
+            showToast('Чат із Вікою очищено');
+        }
+
+        async function askVikaQuestion(question) {
+            const q = String(question || '').trim();
+            if (!q || vikaBusy) return;
+            vikaBusy = true;
+            const btn = document.getElementById('vika-submit-btn');
+            const badge = document.getElementById('vika-mode-badge');
+            if (btn) btn.disabled = true;
+            if (badge) badge.textContent = 'Віка аналізує БД...';
+
+            vikaHistory.push({ role: 'user', text: q });
+            renderVikaMessages();
+
+            const reply = await callGeminiForVika(q);
+            let planId = null;
+            if (reply.actions && reply.actions.length) {
+                planId = 'plan_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                vikaPendingPlans.set(planId, { id: planId, actions: reply.actions, applied: false });
+            }
+            vikaHistory.push({ role: 'assistant', text: reply.text, source: reply.source, planId });
+            if (badge) {
+                badge.textContent = reply.source === 'gemini' ? 'ШІ (Gemini) + Дії БД' : 'Локальний аналіз БД';
+            }
+            vikaBusy = false;
+            if (btn) btn.disabled = false;
+            renderVikaMessages();
+        }
+
+        function askVikaQuick(question) {
+            switchTab('vika');
+            askVikaQuestion(question);
         }
 
         function exportDB() {
@@ -1477,8 +1947,18 @@
                 showToast(`Водія ${name} додано`);
             });
 
+            document.getElementById('vika-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('vika-input');
+                const q = (input?.value || '').trim();
+                if (!q) return;
+                input.value = '';
+                askVikaQuestion(q);
+            });
+
             updateDatalists();
             renderNaryadTable();
+            renderVikaMessages();
             if (isCloudConfigured()) {
                 startCloudPolling();
                 syncNow(false);
